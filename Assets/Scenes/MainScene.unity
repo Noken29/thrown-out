@@ -350,8 +350,12 @@ MonoBehaviour:
   metalMinVeinRadius: 2
   metalMaxVeinRadius: 4
   metalMaxAmountPerCell: 100
-  echolyteResourceMinVeinCount: 8
-  echolyteResourceMaxVeinCount: 15
+  echolithResourceMinVeinCount: 8
+  echolithResourceMaxVeinCount: 15
+  echolithMinTilesPerVein: 1
+  echolithMaxTilesPerVein: 3
+  echolithMinAmountPerCell: 5
+  echolithMaxAmountPerCell: 20
   terrain: {fileID: 1902479582}
   resources: {fileID: 577906891}
   tileProvider: {fileID: 8600000900}
@@ -2342,10 +2346,10 @@ MonoBehaviour:
     gridSizeInTiles: {x: 4, y: 4}
     pixelsPerUnit: 32
   echolith:
-    texture: {fileID: 0}
+    texture: {fileID: 2800000, guid: b60b2a603ddf8d247b7bf6c85bb4d615, type: 3}
     tileSizePixels: {x: 32, y: 32}
-    startPixel: {x: 0, y: 0}
-    gridSizeInTiles: {x: 0, y: 0}
+    startPixel: {x: 0, y: 96}
+    gridSizeInTiles: {x: 1, y: 1}
     pixelsPerUnit: 32
 --- !u!114 &8600001000
 MonoBehaviour:

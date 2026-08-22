@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using Arena.Cell;
 using Arena.Visuals;
 using UnityEngine;
+using UnityEngine.Serialization;
 using UnityEngine.Tilemaps;
 
 namespace Arena
@@ -30,10 +31,25 @@ namespace Arena
         private int metalMaxAmountPerCell = 100;
 
         [SerializeField]
-        private int echolyteResourceMinVeinCount;
+        [FormerlySerializedAs("echolyteResourceMinVeinCount")]
+        private int echolithResourceMinVeinCount;
 
         [SerializeField]
-        private int echolyteResourceMaxVeinCount;
+        [FormerlySerializedAs("echolyteResourceMaxVeinCount")]
+        private int echolithResourceMaxVeinCount;
+
+        [Header("Echolith vein shape")]
+        [SerializeField, Min(1)]
+        private int echolithMinTilesPerVein = 1;
+
+        [SerializeField, Min(1)]
+        private int echolithMaxTilesPerVein = 3;
+
+        [SerializeField, Min(1)]
+        private int echolithMinAmountPerCell = 5;
+
+        [SerializeField, Min(1)]
+        private int echolithMaxAmountPerCell = 20;
 
         [SerializeField]
         private Tilemap terrain;
@@ -49,6 +65,14 @@ namespace Arena
 
         private CellMap<ResourceCell> ResourceMap { get; } = new();
         private readonly List<Vector3Int> edgeCells = new();
+
+        private static readonly Vector3Int[] CardinalDirections =
+        {
+            Vector3Int.up,
+            Vector3Int.right,
+            Vector3Int.down,
+            Vector3Int.left
+        };
 
         private void Awake()
         {
@@ -77,8 +101,17 @@ namespace Arena
             metalMaxVeinRadius = Mathf.Max(metalMinVeinRadius, metalMaxVeinRadius);
             metalMaxAmountPerCell = Mathf.Max(4, metalMaxAmountPerCell);
 
-            if (echolyteResourceMinVeinCount > echolyteResourceMaxVeinCount)
-                echolyteResourceMinVeinCount = echolyteResourceMaxVeinCount;
+            if (echolithResourceMinVeinCount > echolithResourceMaxVeinCount)
+                echolithResourceMinVeinCount = echolithResourceMaxVeinCount;
+
+            echolithMinTilesPerVein = Mathf.Max(1, echolithMinTilesPerVein);
+            echolithMaxTilesPerVein = Mathf.Max(
+                echolithMinTilesPerVein,
+                echolithMaxTilesPerVein);
+            echolithMinAmountPerCell = Mathf.Max(1, echolithMinAmountPerCell);
+            echolithMaxAmountPerCell = Mathf.Max(
+                echolithMinAmountPerCell,
+                echolithMaxAmountPerCell);
         }
 
         public bool TryGetResourceAtWorld(
@@ -164,21 +197,18 @@ namespace Arena
             int metalVeinCount = Random.Range(
                 metalResourceMinVeinCount,
                 metalResourceMaxVeinCount + 1);
-            int echolyteVeinCount = Random.Range(
-                echolyteResourceMinVeinCount,
-                echolyteResourceMaxVeinCount + 1);
+            int echolithVeinCount = Random.Range(
+                echolithResourceMinVeinCount,
+                echolithResourceMaxVeinCount + 1);
 
             GenerateMetalVeins(
                 metalVeinCount,
                 normalizedRadius,
                 occupied);
 
-            GenerateScatteredResourceCells(
-                echolyteVeinCount,
+            GenerateEcholithVeins(
+                echolithVeinCount,
                 normalizedRadius,
-                ResourceType.Echolith,
-                5,
-                20,
                 occupied);
         }
 
@@ -333,30 +363,110 @@ namespace Arena
             return Random.Range(minAmount, maxAmount + 1);
         }
 
-        private void GenerateScatteredResourceCells(
-            int count,
+        private void GenerateEcholithVeins(
+            int veinCount,
             int normalizedRadius,
-            ResourceType resourceType,
-            int minAmount,
-            int maxAmount,
             HashSet<Vector3Int> occupied)
         {
-            for (int i = 0; i < count; i++)
+            for (int veinIndex = 0; veinIndex < veinCount; veinIndex++)
             {
-                Vector3Int position = GetRandomPositionInsideCircle(normalizedRadius);
+                int targetTileCount = Random.Range(
+                    echolithMinTilesPerVein,
+                    echolithMaxTilesPerVein + 1);
 
-                if (!occupied.Add(position))
+                if (!TryFindEcholithVeinStart(
+                        normalizedRadius,
+                        occupied,
+                        out Vector3Int start))
                 {
-                    i--;
                     continue;
                 }
 
-                AddResourceCell(
-                    position,
-                    resourceType,
-                    Random.Range(minAmount, maxAmount + 1),
-                    maxAmount);
+                var veinCells = new List<Vector3Int>(targetTileCount) { start };
+                var localCells = new HashSet<Vector3Int> { start };
+
+                while (veinCells.Count < targetTileCount &&
+                       TryGrowConnectedVein(
+                           veinCells,
+                           localCells,
+                           normalizedRadius,
+                           occupied,
+                           out Vector3Int next))
+                {
+                    veinCells.Add(next);
+                    localCells.Add(next);
+                }
+
+                foreach (Vector3Int position in veinCells)
+                {
+                    occupied.Add(position);
+                    AddResourceCell(
+                        position,
+                        ResourceType.Echolith,
+                        Random.Range(
+                            echolithMinAmountPerCell,
+                            echolithMaxAmountPerCell + 1),
+                        echolithMaxAmountPerCell);
+                }
             }
+        }
+
+        private static bool TryGrowConnectedVein(
+            IReadOnlyList<Vector3Int> veinCells,
+            HashSet<Vector3Int> localCells,
+            int normalizedRadius,
+            HashSet<Vector3Int> occupied,
+            out Vector3Int next)
+        {
+            int radiusSquared = normalizedRadius * normalizedRadius;
+
+            for (int attempt = 0; attempt < 32; attempt++)
+            {
+                Vector3Int origin = veinCells[Random.Range(0, veinCells.Count)];
+                Vector3Int direction = CardinalDirections[
+                    Random.Range(0, CardinalDirections.Length)];
+                Vector3Int candidate = origin + direction;
+
+                if (candidate.x * candidate.x + candidate.y * candidate.y >
+                    radiusSquared)
+                {
+                    continue;
+                }
+
+                if (localCells.Contains(candidate) ||
+                    HasOccupiedCellNearby(candidate, 1, occupied))
+                {
+                    continue;
+                }
+
+                next = candidate;
+                return true;
+            }
+
+            next = default;
+            return false;
+        }
+
+        private static bool TryFindEcholithVeinStart(
+            int normalizedRadius,
+            HashSet<Vector3Int> occupied,
+            out Vector3Int start)
+        {
+            int centerRadius = Mathf.Max(0, normalizedRadius - 1);
+
+            for (int attempt = 0; attempt < 100; attempt++)
+            {
+                Vector3Int candidate = GetRandomPositionInsideCircle(centerRadius);
+
+                if (HasOccupiedCellNearby(candidate, 1, occupied))
+                    continue;
+
+                start = candidate;
+                return true;
+            }
+
+            start = default;
+            return false;
         }
 
         private void AddResourceCell(
