@@ -81,6 +81,8 @@ namespace Arena
 
             if (resourcePresenter == null)
                 resourcePresenter = GetComponent<ResourceTilePresenter>();
+
+            resourcePresenter.Configure(resources, tileProvider);
         }
 
         private void Start()

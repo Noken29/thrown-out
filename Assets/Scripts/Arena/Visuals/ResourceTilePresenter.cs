@@ -1,7 +1,9 @@
+using System;
 using System.Collections.Generic;
 using Arena.Cell;
 using UnityEngine;
 using UnityEngine.Tilemaps;
+using Random = UnityEngine.Random;
 
 namespace Arena.Visuals
 {
@@ -23,6 +25,18 @@ namespace Arena.Visuals
                 tileProvider = GetComponent<ArenaTileProvider>();
         }
 
+        public void Configure(
+            Tilemap targetTilemap,
+            ArenaTileProvider targetTileProvider)
+        {
+            resourceTilemap = targetTilemap != null
+                ? targetTilemap
+                : throw new ArgumentNullException(nameof(targetTilemap));
+            tileProvider = targetTileProvider != null
+                ? targetTileProvider
+                : throw new ArgumentNullException(nameof(targetTileProvider));
+        }
+
         private void OnDestroy()
         {
             foreach (ResourceCell cell in visualStates.Keys)
@@ -33,6 +47,8 @@ namespace Arena.Visuals
 
         public void Present(ResourceCell cell)
         {
+            EnsureConfigured();
+
             if (visualStates.ContainsKey(cell))
                 return;
 
@@ -48,6 +64,7 @@ namespace Arena.Visuals
 
         public void Remove(ResourceCell cell)
         {
+            EnsureConfigured();
             cell.AmountChanged -= OnResourceAmountChanged;
             visualStates.Remove(cell);
             resourceTilemap.SetTile(cell.Position, null);
@@ -62,6 +79,8 @@ namespace Arena.Visuals
 
         private void Refresh(ResourceCell cell, ResourceVisualState state)
         {
+            EnsureConfigured();
+
             if (cell.IsDepleted)
             {
                 resourceTilemap.SetTile(cell.Position, null);
@@ -84,6 +103,22 @@ namespace Arena.Visuals
 
             state.Richness = cell.Richness;
             state.HasRichness = true;
+        }
+
+        private void EnsureConfigured()
+        {
+            if (resourceTilemap == null)
+            {
+                throw new InvalidOperationException(
+                    "ResourceTilePresenter needs a resource Tilemap. " +
+                    "Configure it from ArenaController before presenting resources.");
+            }
+
+            if (tileProvider == null)
+            {
+                throw new InvalidOperationException(
+                    "ResourceTilePresenter needs an ArenaTileProvider.");
+            }
         }
 
         private sealed class ResourceVisualState
