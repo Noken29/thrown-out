@@ -7,16 +7,47 @@ namespace Arena.Cell
         public Vector3Int Position { get; }
         public ResourceType Type { get; }
         public int InitialAmount { get; }
+        public int Capacity { get; }
         public int RemainingAmount { get; private set; }
         public bool IsDepleted => RemainingAmount <= 0;
+        public float RemainingRatio =>
+            Capacity <= 0 ? 0f : (float)RemainingAmount / Capacity;
 
+        public ResourceRichness Richness
+        {
+            get
+            {
+                if (RemainingRatio > 0.75f)
+                    return ResourceRichness.Rich;
+
+                if (RemainingRatio > 0.5f)
+                    return ResourceRichness.Normal;
+
+                if (RemainingRatio > 0.25f)
+                    return ResourceRichness.Poor;
+
+                return ResourceRichness.VeryPoor;
+            }
+        }
+
+        public event System.Action<ResourceCell> AmountChanged;
         public event System.Action<ResourceCell> Depleted;
 
         public ResourceCell(Vector3Int position, ResourceType type, int initialAmount)
+            : this(position, type, initialAmount, initialAmount)
+        {
+        }
+
+        public ResourceCell(
+            Vector3Int position,
+            ResourceType type,
+            int initialAmount,
+            int capacity)
         {
             Position = position;
             Type = type;
-            InitialAmount = Mathf.Max(0, initialAmount);
+            Capacity = Mathf.Max(1, capacity);
+            InitialAmount = Mathf.Clamp(initialAmount, 0, Capacity);
             RemainingAmount = InitialAmount;
         }
 
@@ -27,6 +58,7 @@ namespace Arena.Cell
 
             int extractedAmount = Mathf.Min(RemainingAmount, requestedAmount);
             RemainingAmount -= extractedAmount;
+            AmountChanged?.Invoke(this);
 
             if (IsDepleted)
                 Depleted?.Invoke(this);

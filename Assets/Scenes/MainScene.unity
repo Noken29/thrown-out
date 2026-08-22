@@ -324,6 +324,7 @@ GameObject:
   - component: {fileID: 309248331}
   - component: {fileID: 309248330}
   - component: {fileID: 8600000900}
+  - component: {fileID: 8600001000}
   m_Layer: 0
   m_Name: Arena
   m_TagString: Untagged
@@ -346,11 +347,15 @@ MonoBehaviour:
   radius: 51
   metalResourceMinVeinCount: 12
   metalResourceMaxVeinCount: 20
+  metalMinVeinRadius: 2
+  metalMaxVeinRadius: 4
+  metalMaxAmountPerCell: 100
   echolyteResourceMinVeinCount: 8
   echolyteResourceMaxVeinCount: 15
   terrain: {fileID: 1902479582}
   resources: {fileID: 577906891}
-  tileProvider: {fileID: 0}
+  tileProvider: {fileID: 8600000900}
+  resourcePresenter: {fileID: 8600001000}
 --- !u!4 &309248331
 Transform:
   m_ObjectHideFlags: 0
@@ -2334,7 +2339,7 @@ MonoBehaviour:
     texture: {fileID: 2800000, guid: cf4afe0ab4115d441bdaf1aa13390009, type: 3}
     tileSizePixels: {x: 32, y: 32}
     startPixel: {x: 0, y: 0}
-    gridSizeInTiles: {x: 2, y: 1}
+    gridSizeInTiles: {x: 4, y: 4}
     pixelsPerUnit: 32
   echolith:
     texture: {fileID: 0}
@@ -2342,6 +2347,20 @@ MonoBehaviour:
     startPixel: {x: 0, y: 0}
     gridSizeInTiles: {x: 0, y: 0}
     pixelsPerUnit: 32
+--- !u!114 &8600001000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 309248329}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 90a1bb0870794fb4ac73c3a6ceaf8082, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: '::'
+  resourceTilemap: {fileID: 577906891}
+  tileProvider: {fileID: 8600000900}
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0

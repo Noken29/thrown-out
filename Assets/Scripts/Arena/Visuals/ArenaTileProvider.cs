@@ -48,12 +48,36 @@ namespace Arena.Visuals
         public Tile GetRandomResourceTile(ResourceType resourceType)
         {
             EnsureInitialized();
+            return GetResourceSlice(resourceType).GetRandomTile();
+        }
+
+        public int GetResourceVariantCount(ResourceType resourceType)
+        {
+            EnsureInitialized();
+            return GetResourceSlice(resourceType).ColumnCount;
+        }
+
+        public Tile GetResourceTile(
+            ResourceType resourceType,
+            int variantIndex,
+            ResourceRichness richness)
+        {
+            EnsureInitialized();
+            return GetResourceSlice(resourceType).GetTile(
+                variantIndex,
+                (int)richness);
+        }
+
+        private TileAtlasSlice GetResourceSlice(ResourceType resourceType)
+        {
+            if (resourceType == null)
+                throw new ArgumentNullException(nameof(resourceType));
 
             if (ReferenceEquals(resourceType, ResourceType.Metal))
-                return metal.GetRandomTile();
+                return metal;
 
             if (ReferenceEquals(resourceType, ResourceType.Echolith))
-                return echolith.GetRandomTile();
+                return echolith;
 
             throw new ArgumentOutOfRangeException(
                 nameof(resourceType),
@@ -111,12 +135,31 @@ namespace Arena.Visuals
         [NonSerialized]
         private Texture2D fallbackTexture;
 
+        [NonSerialized]
+        private int columnCount;
+
+        [NonSerialized]
+        private int rowCount;
+
+        public int ColumnCount => Mathf.Max(1, columnCount);
+        public int RowCount => Mathf.Max(1, rowCount);
+
         public Tile GetRandomTile()
         {
             if (cachedTiles == null || cachedTiles.Length == 0)
                 throw new InvalidOperationException("The tile atlas slice has not been initialized.");
 
             return cachedTiles[UnityEngine.Random.Range(0, cachedTiles.Length)];
+        }
+
+        public Tile GetTile(int column, int row)
+        {
+            if (cachedTiles == null || cachedTiles.Length == 0)
+                throw new InvalidOperationException("The tile atlas slice has not been initialized.");
+
+            int safeColumn = Mathf.Clamp(column, 0, ColumnCount - 1);
+            int safeRow = Mathf.Clamp(row, 0, RowCount - 1);
+            return cachedTiles[safeRow * ColumnCount + safeColumn];
         }
 
         public void Initialize(Color fallbackColor)
@@ -126,6 +169,8 @@ namespace Arena.Visuals
 
             if (texture == null)
             {
+                columnCount = 1;
+                rowCount = 1;
                 cachedTiles = new[] { CreateFallbackTile(fallbackColor) };
                 return;
             }
@@ -144,10 +189,14 @@ namespace Arena.Visuals
                 Debug.LogError(
                     $"Tile atlas '{texture.name}' has no tiles inside the configured slice. " +
                     "Check Start Pixel, Tile Size Pixels and Grid Size In Tiles.");
+                columnCount = 1;
+                rowCount = 1;
                 cachedTiles = new[] { CreateFallbackTile(fallbackColor) };
                 return;
             }
 
+            columnCount = columns;
+            rowCount = rows;
             cachedTiles = new Tile[columns * rows];
             int index = 0;
 
@@ -198,6 +247,8 @@ namespace Arena.Visuals
 
             cachedTiles = null;
             fallbackTexture = null;
+            columnCount = 0;
+            rowCount = 0;
         }
 
         private Tile CreateFallbackTile(Color color)
@@ -228,6 +279,7 @@ namespace Arena.Visuals
 
             var tile = ScriptableObject.CreateInstance<Tile>();
             tile.sprite = sprite;
+            tile.flags = TileFlags.None;
             return tile;
         }
     }

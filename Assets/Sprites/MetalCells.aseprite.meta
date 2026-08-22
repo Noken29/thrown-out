@@ -127,7 +127,7 @@ ScriptedImporter:
   animatedSpriteImportData:
   - name: MetalCells
     originalName: 
-    pivot: {x: 1.016129, y: -0.007936508}
+    pivot: {x: 0.5, y: -0.007936508}
     alignment: 9
     border: {x: 0, y: 0, z: 0, w: 0}
     customData: 
@@ -135,7 +135,7 @@ ScriptedImporter:
       serializedVersion: 2
       x: 4
       y: 4
-      width: 62
+      width: 126
       height: 126
     spriteID: ded1e8a6eb758ee4789e50b34c2945b9
     spriteBone: []
@@ -167,7 +167,7 @@ ScriptedImporter:
       cellRect:
         x: 1
         y: 1
-        width: 62
+        width: 126
         height: 126
       spriteId: ded1e8a6eb758ee4789e50b34c2945b9
     linkedCells: []
@@ -214,5 +214,5 @@ ScriptedImporter:
     androidETC2FallbackOverride: 0
   generatePhysicsShape: 0
   secondarySpriteTextures: []
-  previousTextureSize: {x: 128, y: 256}
+  previousTextureSize: {x: 256, y: 256}
   canvasSize: {x: 128, y: 128}
