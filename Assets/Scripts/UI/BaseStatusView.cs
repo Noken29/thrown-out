@@ -1,4 +1,6 @@
+using Core.Ammo;
 using Core.Health;
+using Core.Noise;
 using TMPro;
 using UnityEngine;
 
@@ -10,12 +12,24 @@ namespace UI
         private HealthController healthController;
 
         [SerializeField]
+        private AmmoStorage ammoStorage;
+
+        [SerializeField]
+        private ThreatDirector threatDirector;
+
+        [SerializeField]
         private TMP_Text statusText;
 
         private void Awake()
         {
             if (healthController == null)
                 healthController = FindAnyObjectByType<HealthController>();
+
+            if (ammoStorage == null)
+                ammoStorage = FindAnyObjectByType<AmmoStorage>();
+
+            if (threatDirector == null)
+                threatDirector = FindAnyObjectByType<ThreatDirector>();
 
             if (statusText == null)
                 statusText = CreateStatusText();
@@ -33,6 +47,13 @@ namespace UI
             }
 
             healthController.HealthChanged += OnHealthChanged;
+
+            if (ammoStorage != null)
+                ammoStorage.Changed += OnAmmoChanged;
+
+            if (threatDirector != null)
+                threatDirector.ThreatChanged += OnThreatChanged;
+
             Refresh();
         }
 
@@ -40,9 +61,25 @@ namespace UI
         {
             if (healthController != null)
                 healthController.HealthChanged -= OnHealthChanged;
+
+            if (ammoStorage != null)
+                ammoStorage.Changed -= OnAmmoChanged;
+
+            if (threatDirector != null)
+                threatDirector.ThreatChanged -= OnThreatChanged;
         }
 
         private void OnHealthChanged(int currentHealth)
+        {
+            Refresh();
+        }
+
+        private void OnAmmoChanged(AmmoType type, int currentAmount, int capacity)
+        {
+            Refresh();
+        }
+
+        private void OnThreatChanged(float totalThreat)
         {
             Refresh();
         }
@@ -52,10 +89,18 @@ namespace UI
             if (healthController == null || statusText == null)
                 return;
 
+            int shells = ammoStorage?.GetAmount(AmmoType.CannonShell) ?? 0;
+            int shellCapacity = ammoStorage?.GetCapacity(AmmoType.CannonShell) ?? 0;
+            float threat = threatDirector?.TotalThreat ?? 0f;
+            float vibration = threatDirector?.CurrentNoise ?? 0f;
+
             statusText.text =
                 "<color=#68E0CE><b>MOBILE BASE</b></color>\n" +
                 $"INTEGRITY   {healthController.RemainingHealthAmount,3} / " +
-                $"{healthController.initialHealthAmount}";
+                $"{healthController.initialHealthAmount}\n" +
+                $"SHELLS      {shells,3} / {shellCapacity}\n" +
+                $"THREAT      {threat,5:0.0}\n" +
+                $"VIBRATION   {vibration,5:0.0}";
         }
 
         private TMP_Text CreateStatusText()

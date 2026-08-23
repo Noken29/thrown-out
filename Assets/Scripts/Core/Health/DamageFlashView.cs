@@ -31,10 +31,7 @@ namespace Core.Health
             // Cache before overlays are created, so they can never become
             // sources for another overlay.
             sourceRenderers = GetComponentsInChildren<SpriteRenderer>(true);
-        }
 
-        private void Start()
-        {
             if (overlayMaterial == null)
             {
                 Debug.LogError(

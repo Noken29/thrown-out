@@ -24,6 +24,9 @@ namespace Core.Health
         
         public void ApplyDamage(int damageAmount)
         {
+            if (damageAmount <= 0 || RemainingHealthAmount <= 0)
+                return;
+
             RemainingHealthAmount = Mathf.Max(0, RemainingHealthAmount - damageAmount);
             HealthChanged?.Invoke(RemainingHealthAmount);
             DamageReceived?.Invoke();
@@ -34,6 +37,9 @@ namespace Core.Health
 
         public void ApplyHeal(int healAmount)
         {
+            if (healAmount <= 0 || RemainingHealthAmount <= 0)
+                return;
+
             RemainingHealthAmount = Mathf.Min(
                 initialHealthAmount,
                 RemainingHealthAmount + healAmount);

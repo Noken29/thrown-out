@@ -20,6 +20,7 @@ namespace Core
 
         public bool IsMining { get; private set; }
         public float MiningPower => miningPower;
+        public ResourceType CurrentResourceType => _currentTarget?.Type;
 
         public event System.Action<bool> MiningStateChanged;
         public event System.Action<ResourceType, int> BatchMined;

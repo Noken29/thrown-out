@@ -1,5 +1,4 @@
-﻿using Arena.Cell;
-using Core;
+using Core.Ammo;
 using Core.Health;
 using Core.Projectile;
 using MobileBase;
@@ -7,62 +6,79 @@ using UnityEngine;
 
 namespace Module.Turret
 {
-    public class TurretController : MonoBehaviour
+    public sealed class TurretController : MonoBehaviour
     {
-        [SerializeField] 
-        public GameInput gameInput;
+        [SerializeField]
+        private GameInput gameInput;
 
         [SerializeField]
-        public ResourceStorage resourceStorage;
+        private AmmoStorage ammoStorage;
 
-        [SerializeField, Min(1)] 
-        public int fireCost;
-        
+        [SerializeField]
+        private AmmoType ammoType = AmmoType.CannonShell;
+
+        [SerializeField, Min(1)]
+        private int ammoPerVolley = 2;
+
         [SerializeField]
         private GameObject projectiles;
+
         [SerializeField]
         private GameObject projectilePrefab;
+
         [SerializeField]
         private GameObject projectileSpawnPoint1;
+
         [SerializeField]
         private GameObject projectileSpawnPoint2;
-        
-        void Update()
+
+        private void Awake()
         {
+            if (gameInput == null)
+                gameInput = FindAnyObjectByType<GameInput>();
+
+            if (ammoStorage == null)
+                ammoStorage = GetComponentInParent<AmmoStorage>();
+        }
+
+        private void Update()
+        {
+            if (gameInput == null)
+                return;
+
             Rotate();
-            
+
             if (gameInput.FirePressedThisFrame)
                 Fire();
         }
 
         private void Rotate()
         {
-            Vector2 direction = new Vector2(
-                gameInput.MouseWorldPosition.x - transform.position.x,
-                gameInput.MouseWorldPosition.y - transform.position.y
-            );
+            Vector2 direction = gameInput.MouseWorldPosition - (Vector2)transform.position;
+
+            if (direction.sqrMagnitude < 0.0001f)
+                return;
 
             float angle = Mathf.Atan2(direction.y, direction.x) * Mathf.Rad2Deg;
-            
-            transform.rotation = Quaternion.Euler(0, 0, angle - 90);
+            transform.rotation = Quaternion.Euler(0f, 0f, angle - 90f);
         }
-        
+
         private void Fire()
         {
-            int fireCost = 1;
-            if (resourceStorage.GetAmount(ResourceType.Metal) < fireCost)
-                return;
-            
-            resourceStorage.Remove(ResourceType.Metal, fireCost);
-            
             if (projectilePrefab == null)
             {
                 Debug.LogError("Projectile Prefab is not assigned.", this);
                 return;
             }
 
-            SpawnProjectile(projectileSpawnPoint1);
-            SpawnProjectile(projectileSpawnPoint2);
+            if (ammoStorage == null || !ammoStorage.TryConsume(ammoType, ammoPerVolley))
+                return;
+
+            if (projectileSpawnPoint1 != null)
+                SpawnProjectile(projectileSpawnPoint1);
+
+            if (projectileSpawnPoint2 != null)
+                SpawnProjectile(projectileSpawnPoint2);
         }
 
         private void SpawnProjectile(GameObject projectileSpawnPoint)
