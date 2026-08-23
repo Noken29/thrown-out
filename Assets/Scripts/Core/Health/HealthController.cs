@@ -10,46 +10,34 @@ namespace Core.Health
         [SerializeField] 
         public Team team;
 
-        private int _remainingHealthAmount;
+        public int RemainingHealthAmount { get; private set; }
 
         public event System.Action<int> HealthChanged;
         public event System.Action DamageReceived;
         public event System.Action Healed;
         public event System.Action Dead;
         
-        public void Start()
+        private void Awake()
         {
-            _remainingHealthAmount = initialHealthAmount;
-            HealthChanged += (int healthAmount) => {};
-            DamageReceived += () => {};
-            Healed += () => {};
-            Dead += () => {};
+            RemainingHealthAmount = initialHealthAmount;
         }
         
         public void ApplyDamage(int damageAmount)
         {
-            _remainingHealthAmount -= damageAmount;
-            if (_remainingHealthAmount <= 0)
-            {
-                _remainingHealthAmount = 0;
-            }
-            HealthChanged?.Invoke(_remainingHealthAmount);
+            RemainingHealthAmount = Mathf.Max(0, RemainingHealthAmount - damageAmount);
+            HealthChanged?.Invoke(RemainingHealthAmount);
             DamageReceived?.Invoke();
 
-            if (_remainingHealthAmount == 0)
-            {
+            if (RemainingHealthAmount == 0)
                 Dead?.Invoke();
-            }
         }
 
         public void ApplyHeal(int healAmount)
         {
-            _remainingHealthAmount += healAmount;
-            if (_remainingHealthAmount > initialHealthAmount)
-            {
-                _remainingHealthAmount = initialHealthAmount;
-            }
-            HealthChanged?.Invoke(_remainingHealthAmount);
+            RemainingHealthAmount = Mathf.Min(
+                initialHealthAmount,
+                RemainingHealthAmount + healAmount);
+            HealthChanged?.Invoke(RemainingHealthAmount);
             Healed?.Invoke();
         }
     }

@@ -203,13 +203,15 @@ namespace Arena
                 echolithResourceMinVeinCount,
                 echolithResourceMaxVeinCount + 1);
 
-            GenerateMetalVeins(
-                metalVeinCount,
+            // Generate the rare resource first so common metal veins cannot
+            // consume all suitable positions and starve echolith generation.
+            GenerateEcholithVeins(
+                echolithVeinCount,
                 normalizedRadius,
                 occupied);
 
-            GenerateEcholithVeins(
-                echolithVeinCount,
+            GenerateMetalVeins(
+                metalVeinCount,
                 normalizedRadius,
                 occupied);
         }
@@ -402,13 +404,15 @@ namespace Arena
                 foreach (Vector3Int position in veinCells)
                 {
                     occupied.Add(position);
+                    int initialAmount = Random.Range(
+                        echolithMinAmountPerCell,
+                        echolithMaxAmountPerCell + 1);
+
                     AddResourceCell(
                         position,
                         ResourceType.Echolith,
-                        Random.Range(
-                            echolithMinAmountPerCell,
-                            echolithMaxAmountPerCell + 1),
-                        echolithMaxAmountPerCell);
+                        initialAmount,
+                        initialAmount);
                 }
             }
         }
@@ -421,25 +425,42 @@ namespace Arena
             out Vector3Int next)
         {
             int radiusSquared = normalizedRadius * normalizedRadius;
+            var candidates = new HashSet<Vector3Int>();
 
-            for (int attempt = 0; attempt < 32; attempt++)
+            foreach (Vector3Int origin in veinCells)
             {
-                Vector3Int origin = veinCells[Random.Range(0, veinCells.Count)];
-                Vector3Int direction = CardinalDirections[
-                    Random.Range(0, CardinalDirections.Length)];
-                Vector3Int candidate = origin + direction;
-
-                if (candidate.x * candidate.x + candidate.y * candidate.y >
-                    radiusSquared)
+                foreach (Vector3Int direction in CardinalDirections)
                 {
-                    continue;
-                }
+                    Vector3Int candidate = origin + direction;
 
-                if (localCells.Contains(candidate) ||
-                    HasOccupiedCellNearby(candidate, 1, occupied))
-                {
-                    continue;
+                    if (candidate.x * candidate.x + candidate.y * candidate.y >
+                        radiusSquared)
+                    {
+                        continue;
+                    }
+
+                    if (localCells.Contains(candidate) ||
+                        HasOccupiedCellNearby(candidate, 1, occupied))
+                    {
+                        continue;
+                    }
+
+                    candidates.Add(candidate);
                 }
+            }
+
+            if (candidates.Count == 0)
+            {
+                next = default;
+                return false;
+            }
+
+            int selectedIndex = Random.Range(0, candidates.Count);
+
+            foreach (Vector3Int candidate in candidates)
+            {
+                if (selectedIndex-- != 0)
+                    continue;
 
                 next = candidate;
                 return true;
