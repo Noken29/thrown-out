@@ -1,20 +1,16 @@
-using Arena.Cell;
 using Core;
-using Core.Health;
 using UnityEngine;
-using Core.Projectile;
 using UnityEngine.Serialization;
 
 namespace MobileBase
 {
+    [DisallowMultipleComponent]
+    [RequireComponent(typeof(Rigidbody2D))]
     public sealed class MobileBaseController : MonoBehaviour
     {
         [SerializeField]
         private GameInput gameInput;
 
-        [SerializeField] 
-        private HealthController healthController;
-        
         [SerializeField]
         private MiningController miningController;
 
@@ -45,6 +41,15 @@ namespace MobileBase
             if (rb == null)
                 rb = GetComponent<Rigidbody2D>();
 
+            if (gameInput == null || miningController == null)
+            {
+                Debug.LogError(
+                    $"{nameof(MobileBaseController)} needs input and mining references.",
+                    this);
+                enabled = false;
+                return;
+            }
+
             rb.gravityScale = 0f;
             rb.interpolation = RigidbodyInterpolation2D.Interpolate;
         }
@@ -71,7 +76,7 @@ namespace MobileBase
 
         private void OnDisable()
         {
-            miningController.SetMining(false);
+            miningController?.SetMining(false);
             StopMovement();
         }
 

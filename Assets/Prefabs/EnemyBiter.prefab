@@ -130,6 +130,8 @@ GameObject:
   - component: {fileID: 999141597666721428}
   - component: {fileID: 8600002010}
   - component: {fileID: 8600002012}
+  - component: {fileID: 8600002013}
+  - component: {fileID: 8600002014}
   m_Layer: 0
   m_Name: EnemyBiter
   m_TagString: Untagged
@@ -236,22 +238,12 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 0ce782e0dd494015802a033632942ce7, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: Assembly-CSharp::Enemies.EnemyController
   speed: 4
   healthController: {fileID: 999141597666721428}
-  visualRoot: {fileID: 8600002001}
-  animator: {fileID: 8743042288283608697}
-  movementAnimationSpeed: 1
-  movementAnimationState: EnemyBiterMoving
-  attackMode: 1
-  damage: 2
-  attackRange: 1.5
-  attackInterval: 0.6
-  attackAnimationState: EnemyBiterBite
-  attackAnimationSpeed: 0.28
-  spawnCost: 3
-  spawnWeight: 1
+  attackBehaviour: {fileID: 8600002014}
+  animationView: {fileID: 8600002013}
   deathVisualDuration: 0.18
 --- !u!114 &999141597666721428
 MonoBehaviour:
@@ -263,9 +255,9 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 3fa472d4a06341f9ba154f81ff253b95, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: Assembly-CSharp::Core.Health.HealthController
-  initialHealthAmount: 4
+  maxHealth: 4
   team: 1
 --- !u!114 &8600002010
 MonoBehaviour:
@@ -298,3 +290,36 @@ MonoBehaviour:
   retargetInterval: 0.35
   switchAdvantage: 0.2
   distanceFloor: 1
+--- !u!114 &8600002013
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6247406435266782463}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e2a94100000000000000000000000004, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::Enemies.EnemyAnimationView
+  visualRoot: {fileID: 8600002001}
+  animator: {fileID: 8743042288283608697}
+  movementState: EnemyBiterMoving
+  attackState: EnemyBiterBite
+  movementPlaybackSpeed: 1
+  attackPlaybackSpeed: 0.28
+--- !u!114 &8600002014
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6247406435266782463}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e2a94100000000000000000000000002, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::Enemies.MeleeEnemyAttack
+  damage: 2
+  range: 1.5
+  interval: 0.6

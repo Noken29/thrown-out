@@ -4,61 +4,28 @@ using UnityEngine;
 
 namespace Enemies
 {
-    public enum EnemyAttackMode
-    {
-        ExplodeOnContact,
-        Melee
-    }
-
-    [RequireComponent(typeof(Rigidbody2D), typeof(NoiseTargetSelector))]
+    [DisallowMultipleComponent]
+    [RequireComponent(
+        typeof(Rigidbody2D),
+        typeof(HealthController),
+        typeof(NoiseTargetSelector))]
     public sealed class EnemyController : MonoBehaviour
     {
         private const float MovementSqrThreshold = 0.0001f;
 
+        [Header("Movement")]
         [SerializeField, Min(0f)]
         private float speed = 2f;
 
+        [Header("Dependencies")]
         [SerializeField]
         private HealthController healthController;
 
-        [Header("Visual")]
         [SerializeField]
-        private Transform visualRoot;
-
-        [SerializeField]
-        private Animator animator;
-
-        [SerializeField, Min(0f)]
-        private float movementAnimationSpeed = 1f;
+        private EnemyAttackBehaviour attackBehaviour;
 
         [SerializeField]
-        private string movementAnimationState;
-
-        [Header("Combat")]
-        [SerializeField]
-        private EnemyAttackMode attackMode = EnemyAttackMode.ExplodeOnContact;
-
-        [SerializeField, Min(1)]
-        private int damage = 1;
-
-        [SerializeField, Min(0.1f)]
-        private float attackRange = 0.9f;
-
-        [SerializeField, Min(0.05f)]
-        private float attackInterval = 0.6f;
-
-        [SerializeField]
-        private string attackAnimationState;
-
-        [SerializeField, Min(0f)]
-        private float attackAnimationSpeed = 1f;
-
-        [Header("Spawning")]
-        [SerializeField, Min(1)]
-        private int spawnCost = 1;
-
-        [SerializeField, Min(0.01f)]
-        private float spawnWeight = 1f;
+        private EnemyAnimationView animationView;
 
         [Header("Death")]
         [SerializeField, Min(0f)]
@@ -67,47 +34,35 @@ namespace Enemies
         private Rigidbody2D rb;
         private NoiseTargetSelector targetSelector;
         private Transform currentTarget;
-        private EnemyExplosionTelegraph explosionTelegraph;
-        private int movementStateHash;
-        private int attackStateHash;
-        private float timeUntilAttack;
-        private bool isAttacking;
         private bool isDead;
 
-        public int SpawnCost => Mathf.Max(1, spawnCost);
-        public float SpawnWeight => Mathf.Max(0.01f, spawnWeight);
+        public Transform CurrentTarget => currentTarget;
 
         private void Awake()
         {
             rb = GetComponent<Rigidbody2D>();
             rb.gravityScale = 0f;
             rb.freezeRotation = true;
+
             targetSelector = GetComponent<NoiseTargetSelector>();
 
             if (healthController == null)
                 healthController = GetComponent<HealthController>();
 
-            if (visualRoot == null)
-            {
-                SpriteRenderer spriteRenderer = GetComponentInChildren<SpriteRenderer>();
-                visualRoot = spriteRenderer != null ? spriteRenderer.transform : transform;
-            }
+            if (attackBehaviour == null)
+                attackBehaviour = GetComponent<EnemyAttackBehaviour>();
 
-            if (animator == null)
-                animator = GetComponentInChildren<Animator>();
+            if (animationView == null)
+                animationView = GetComponent<EnemyAnimationView>();
 
-            movementStateHash = string.IsNullOrWhiteSpace(movementAnimationState)
-                ? 0
-                : Animator.StringToHash(movementAnimationState);
-            attackStateHash = string.IsNullOrWhiteSpace(attackAnimationState)
-                ? 0
-                : Animator.StringToHash(attackAnimationState);
+            healthController.Dead += OnDead;
+            ApplyMotion(Vector2.zero, Vector2.zero, false);
+        }
 
-            explosionTelegraph = GetComponent<EnemyExplosionTelegraph>();
-            UpdateVisual(Vector2.zero);
-
+        private void OnDestroy()
+        {
             if (healthController != null)
-                healthController.Dead += OnDead;
+                healthController.Dead -= OnDead;
         }
 
         public void Initialize(Transform fallbackTarget)
@@ -120,105 +75,64 @@ namespace Enemies
             if (isDead)
                 return;
 
-            Vector2 velocity = Vector2.zero;
-            Transform target = targetSelector.Tick(Time.fixedDeltaTime);
+            Transform selectedTarget = targetSelector.Tick(Time.fixedDeltaTime);
 
-            if (target != currentTarget)
+            if (selectedTarget != currentTarget)
             {
-                SetAttacking(false);
-                timeUntilAttack = 0f;
-                currentTarget = target;
-                explosionTelegraph?.SetTarget(currentTarget);
+                attackBehaviour?.CancelAttack();
+                currentTarget = selectedTarget;
             }
 
             if (currentTarget == null)
             {
-                SetAttacking(false);
-                ApplyVelocity(velocity, Vector2.zero);
+                ApplyMotion(Vector2.zero, Vector2.zero, false);
                 return;
             }
 
             Vector2 offset = (Vector2)currentTarget.position - rb.position;
+            bool canAttack = attackBehaviour != null &&
+                             attackBehaviour.CanAttack(
+                                 rb.position,
+                                 healthController,
+                                 currentTarget);
 
-            if (attackMode == EnemyAttackMode.Melee &&
-                offset.sqrMagnitude <= attackRange * attackRange)
+            if (canAttack)
             {
-                ApplyVelocity(Vector2.zero, offset);
-                TickMeleeAttack();
+                ApplyMotion(Vector2.zero, offset, true);
+                attackBehaviour.TickAttack(
+                    healthController,
+                    currentTarget,
+                    Time.fixedDeltaTime);
                 return;
             }
 
-            SetAttacking(false);
+            attackBehaviour?.CancelAttack();
 
-            if (offset.sqrMagnitude > MovementSqrThreshold)
-                velocity = offset.normalized * speed;
+            Vector2 velocity = offset.sqrMagnitude > MovementSqrThreshold
+                ? offset.normalized * speed
+                : Vector2.zero;
 
-            ApplyVelocity(velocity, offset);
+            ApplyMotion(velocity, offset, false);
         }
 
-        private void ApplyVelocity(Vector2 velocity, Vector2 facingDirection)
+        private void OnDisable()
+        {
+            attackBehaviour?.CancelAttack();
+
+            if (!isDead && rb != null)
+                rb.linearVelocity = Vector2.zero;
+        }
+
+        private void ApplyMotion(
+            Vector2 velocity,
+            Vector2 facingDirection,
+            bool isAttacking)
         {
             rb.linearVelocity = velocity;
-            UpdateVisual(velocity, facingDirection);
-        }
-
-        private void UpdateVisual(Vector2 velocity)
-        {
-            UpdateVisual(velocity, velocity);
-        }
-
-        private void UpdateVisual(Vector2 velocity, Vector2 facingDirection)
-        {
-            bool isMoving = velocity.sqrMagnitude > MovementSqrThreshold;
-
-            if (animator != null)
-                animator.speed = isAttacking
-                    ? attackAnimationSpeed
-                    : isMoving ? movementAnimationSpeed : 0f;
-
-            if (facingDirection.sqrMagnitude > MovementSqrThreshold && visualRoot != null)
-                visualRoot.up = facingDirection.normalized;
-        }
-
-        private void TickMeleeAttack()
-        {
-            if (!isAttacking)
-            {
-                SetAttacking(true);
-                timeUntilAttack = attackInterval;
-            }
-
-            timeUntilAttack -= Time.fixedDeltaTime;
-
-            if (timeUntilAttack > 0f)
-                return;
-
-            HealthController targetHealth = currentTarget != null
-                ? currentTarget.GetComponentInParent<HealthController>()
-                : null;
-
-            if (targetHealth != null &&
-                healthController != null &&
-                targetHealth.team != healthController.team)
-                targetHealth.ApplyDamage(damage);
-
-            timeUntilAttack += attackInterval;
-        }
-
-        private void SetAttacking(bool value)
-        {
-            if (isAttacking == value)
-                return;
-
-            isAttacking = value;
-
-            if (animator == null)
-                return;
-
-            int stateHash = value ? attackStateHash : movementStateHash;
-
-            if (stateHash != 0)
-                animator.Play(stateHash, 0, 0f);
+            animationView?.SetMotion(
+                velocity,
+                facingDirection,
+                isAttacking);
         }
 
         private void OnDead()
@@ -227,38 +141,20 @@ namespace Enemies
                 return;
 
             isDead = true;
-
-            if (healthController != null)
-                healthController.Dead -= OnDead;
+            attackBehaviour?.CancelAttack();
+            animationView?.SetDead();
 
             rb.linearVelocity = Vector2.zero;
             rb.simulated = false;
 
-            foreach (Collider2D enemyCollider in GetComponentsInChildren<Collider2D>())
+            foreach (Collider2D enemyCollider in
+                     GetComponentsInChildren<Collider2D>())
+            {
                 enemyCollider.enabled = false;
-
-            if (explosionTelegraph != null)
-                explosionTelegraph.enabled = false;
+            }
 
             enabled = false;
             Destroy(gameObject, deathVisualDuration);
-        }
-
-        private void OnTriggerEnter2D(Collider2D other)
-        {
-            if (isDead || attackMode != EnemyAttackMode.ExplodeOnContact)
-                return;
-
-            HealthController otherHealthController = other.GetComponentInParent<HealthController>();
-
-            if (otherHealthController == null || healthController == null)
-                return;
-
-            if (healthController.team == otherHealthController.team)
-                return;
-
-            otherHealthController.ApplyDamage(damage);
-            healthController.ApplyDamage(healthController.initialHealthAmount);
         }
     }
 }

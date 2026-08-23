@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Core.Ammo;
 using Core.Health;
 using Core.Projectile;
@@ -6,55 +7,53 @@ using UnityEngine;
 
 namespace Module.Turret
 {
+    [DisallowMultipleComponent]
     public sealed class TurretController : MonoBehaviour
     {
+        [Header("Dependencies")]
         [SerializeField]
         private GameInput gameInput;
 
         [SerializeField]
         private AmmoStorage ammoStorage;
 
+        [Header("Weapon")]
         [SerializeField]
         private AmmoType ammoType = AmmoType.CannonShell;
 
         [SerializeField, Min(1)]
-        private int ammoPerVolley = 2;
-
-        [SerializeField]
-        private GameObject projectiles;
+        private int ammoPerProjectile = 1;
 
         [SerializeField]
         private GameObject projectilePrefab;
 
         [SerializeField]
-        private GameObject projectileSpawnPoint1;
+        private Transform projectileContainer;
 
         [SerializeField]
-        private GameObject projectileSpawnPoint2;
+        private List<Transform> projectileSpawnPoints = new();
 
         private void Awake()
         {
-            if (gameInput == null)
-                gameInput = FindAnyObjectByType<GameInput>();
-
             if (ammoStorage == null)
                 ammoStorage = GetComponentInParent<AmmoStorage>();
+
+            if (!ValidateDependencies())
+                enabled = false;
         }
 
         private void Update()
         {
-            if (gameInput == null)
-                return;
-
-            Rotate();
+            RotateTowardsPointer();
 
             if (gameInput.FirePressedThisFrame)
                 Fire();
         }
 
-        private void Rotate()
+        private void RotateTowardsPointer()
         {
-            Vector2 direction = gameInput.MouseWorldPosition - (Vector2)transform.position;
+            Vector2 direction =
+                gameInput.MouseWorldPosition - (Vector2)transform.position;
 
             if (direction.sqrMagnitude < 0.0001f)
                 return;
@@ -65,49 +64,86 @@ namespace Module.Turret
 
         private void Fire()
         {
-            if (projectilePrefab == null)
+            int projectileCount = GetValidSpawnPointCount();
+
+            if (projectileCount == 0)
+                return;
+
+            int requiredAmmo = projectileCount * ammoPerProjectile;
+
+            if (!ammoStorage.TryConsume(ammoType, requiredAmmo))
+                return;
+
+            foreach (Transform spawnPoint in projectileSpawnPoints)
             {
-                Debug.LogError("Projectile Prefab is not assigned.", this);
-                return;
+                if (spawnPoint != null)
+                    SpawnProjectile(spawnPoint);
             }
-
-            if (ammoStorage == null || !ammoStorage.TryConsume(ammoType, ammoPerVolley))
-                return;
-
-            if (projectileSpawnPoint1 != null)
-                SpawnProjectile(projectileSpawnPoint1);
-
-            if (projectileSpawnPoint2 != null)
-                SpawnProjectile(projectileSpawnPoint2);
         }
 
-        private void SpawnProjectile(GameObject projectileSpawnPoint)
+        private void SpawnProjectile(Transform spawnPoint)
         {
-            Vector2 origin = projectileSpawnPoint.transform.position;
+            Vector2 origin = spawnPoint.position;
             Vector2 direction = gameInput.MouseWorldPosition - origin;
 
             if (direction.sqrMagnitude < 0.0001f)
-                return;
+                direction = transform.up;
 
             direction.Normalize();
-            Transform parent = projectiles != null ? projectiles.transform : null;
 
             GameObject projectileObject = Instantiate(
                 projectilePrefab,
-                projectileSpawnPoint.transform.position,
-                projectileSpawnPoint.transform.rotation,
-                parent);
+                spawnPoint.position,
+                spawnPoint.rotation,
+                projectileContainer);
 
-            if (projectileObject.TryGetComponent(out CannonShell cannonShell))
+            IProjectile projectile =
+                projectileObject.GetComponent<IProjectile>();
+            projectile.Launch(Team.Player, direction);
+        }
+
+        private int GetValidSpawnPointCount()
+        {
+            int count = 0;
+
+            foreach (Transform spawnPoint in projectileSpawnPoints)
             {
-                cannonShell.Launch(Team.Player, direction);
-                return;
+                if (spawnPoint != null)
+                    count++;
             }
 
-            Debug.LogError(
-                $"Projectile prefab '{projectilePrefab.name}' has no {nameof(CannonShell)} component.",
-                projectilePrefab);
-            Destroy(projectileObject);
+            return count;
+        }
+
+        private bool ValidateDependencies()
+        {
+            if (gameInput == null || ammoStorage == null)
+            {
+                Debug.LogError(
+                    $"{nameof(TurretController)} needs input and ammo storage references.",
+                    this);
+                return false;
+            }
+
+            if (projectilePrefab == null ||
+                projectilePrefab.GetComponent<IProjectile>() == null)
+            {
+                Debug.LogError(
+                    "Projectile prefab is missing or does not implement " +
+                    $"{nameof(IProjectile)}.",
+                    this);
+                return false;
+            }
+
+            if (GetValidSpawnPointCount() == 0)
+            {
+                Debug.LogError(
+                    $"{nameof(TurretController)} needs at least one spawn point.",
+                    this);
+                return false;
+            }
+
+            return true;
         }
     }
 }

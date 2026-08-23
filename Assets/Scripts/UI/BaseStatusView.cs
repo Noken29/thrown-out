@@ -22,15 +22,6 @@ namespace UI
 
         private void Awake()
         {
-            if (healthController == null)
-                healthController = FindAnyObjectByType<HealthController>();
-
-            if (ammoStorage == null)
-                ammoStorage = FindAnyObjectByType<AmmoStorage>();
-
-            if (threatDirector == null)
-                threatDirector = FindAnyObjectByType<ThreatDirector>();
-
             if (statusText == null)
                 statusText = CreateStatusText();
         }
@@ -96,8 +87,8 @@ namespace UI
 
             statusText.text =
                 "<color=#68E0CE><b>MOBILE BASE</b></color>\n" +
-                $"INTEGRITY   {healthController.RemainingHealthAmount,3} / " +
-                $"{healthController.initialHealthAmount}\n" +
+                $"INTEGRITY   {healthController.CurrentHealth,3} / " +
+                $"{healthController.MaxHealth}\n" +
                 $"SHELLS      {shells,3} / {shellCapacity}\n" +
                 $"THREAT      {threat,5:0.0}\n" +
                 $"VIBRATION   {vibration,5:0.0}";

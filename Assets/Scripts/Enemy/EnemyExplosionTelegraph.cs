@@ -1,10 +1,15 @@
+using Core.Noise;
 using UnityEngine;
 
 namespace Enemies
 {
     [DisallowMultipleComponent]
+    [RequireComponent(typeof(NoiseTargetSelector))]
     public sealed class EnemyExplosionTelegraph : MonoBehaviour
     {
+        [SerializeField]
+        private NoiseTargetSelector targetSelector;
+
         [SerializeField]
         private Transform visualRoot;
 
@@ -26,7 +31,6 @@ namespace Enemies
         [SerializeField, Range(0f, 0.25f)]
         private float maxPulseScale = 0.08f;
 
-        private Transform target;
         private SpriteRenderer[] renderers;
         private Color[] originalColors;
         private Vector3 originalScale;
@@ -34,6 +38,9 @@ namespace Enemies
 
         private void Awake()
         {
+            if (targetSelector == null)
+                targetSelector = GetComponent<NoiseTargetSelector>();
+
             if (visualRoot == null)
             {
                 SpriteRenderer spriteRenderer = GetComponentInChildren<SpriteRenderer>();
@@ -61,6 +68,8 @@ namespace Enemies
 
         private void Update()
         {
+            Transform target = targetSelector.CurrentTarget;
+
             if (target == null)
             {
                 ApplyDanger(0f, 0f);
@@ -88,11 +97,6 @@ namespace Enemies
         private void OnDisable()
         {
             ApplyDanger(0f, 0f);
-        }
-
-        public void SetTarget(Transform newTarget)
-        {
-            target = newTarget;
         }
 
         private void ApplyDanger(float danger, float pulse)

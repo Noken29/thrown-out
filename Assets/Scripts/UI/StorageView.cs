@@ -15,9 +15,6 @@ namespace UI
 
         private void Awake()
         {
-            if (resourceStorage == null)
-                resourceStorage = FindAnyObjectByType<ResourceStorage>();
-
             if (storageText == null)
                 storageText = CreateStorageText();
         }

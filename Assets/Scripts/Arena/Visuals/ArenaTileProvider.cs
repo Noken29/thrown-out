@@ -70,19 +70,15 @@ namespace Arena.Visuals
 
         private TileAtlasSlice GetResourceSlice(ResourceType resourceType)
         {
-            if (resourceType == null)
-                throw new ArgumentNullException(nameof(resourceType));
-
-            if (ReferenceEquals(resourceType, ResourceType.Metal))
-                return metal;
-
-            if (ReferenceEquals(resourceType, ResourceType.Echolith))
-                return echolith;
-
-            throw new ArgumentOutOfRangeException(
-                nameof(resourceType),
-                resourceType,
-                "There is no tile set configured for this resource type.");
+            return resourceType switch
+            {
+                ResourceType.Metal => metal,
+                ResourceType.Echolith => echolith,
+                _ => throw new ArgumentOutOfRangeException(
+                    nameof(resourceType),
+                    resourceType,
+                    "There is no tile set configured for this resource type.")
+            };
         }
 
         private void EnsureInitialized()
@@ -101,8 +97,8 @@ namespace Arena.Visuals
             echolith ??= new TileAtlasSlice();
 
             terrain.Initialize(Color.gray);
-            metal.Initialize(ResourceType.Metal.Color);
-            echolith.Initialize(ResourceType.Echolith.Color);
+            metal.Initialize(ResourceType.Metal.GetFallbackColor());
+            echolith.Initialize(ResourceType.Echolith.GetFallbackColor());
             isInitialized = true;
         }
     }

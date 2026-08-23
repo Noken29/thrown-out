@@ -1,8 +1,11 @@
+using System;
+using System.Collections.Generic;
 using Arena.Cell;
 using UnityEngine;
 
 namespace Core.Ammo
 {
+    [DisallowMultipleComponent]
     public sealed class AmmoCrafter : MonoBehaviour
     {
         [SerializeField]
@@ -11,14 +14,18 @@ namespace Core.Ammo
         [SerializeField]
         private AmmoStorage outputStorage;
 
+        [Header("Recipe")]
         [SerializeField]
         private AmmoType ammoType = AmmoType.CannonShell;
 
-        [SerializeField, Min(0)]
-        private int metalCost = 3;
+        [SerializeField]
+        private List<ResourceCost> costs = new()
+        {
+            new ResourceCost(ResourceType.Metal, 3)
+        };
 
-        [SerializeField, Min(0)]
-        private int echolithCost;
+        [SerializeField, Min(1)]
+        private int outputAmount = 1;
 
         [SerializeField, Min(0.05f)]
         private float craftDuration = 0.5f;
@@ -26,6 +33,7 @@ namespace Core.Ammo
         [SerializeField, Min(0)]
         private int targetStock = 20;
 
+        private readonly Dictionary<ResourceType, int> recipeCosts = new();
         private bool craftInProgress;
         private float craftProgress;
 
@@ -41,6 +49,8 @@ namespace Core.Ammo
 
             if (outputStorage == null)
                 outputStorage = GetComponent<AmmoStorage>();
+
+            BuildRecipeCostCache();
         }
 
         private void Update()
@@ -57,55 +67,99 @@ namespace Core.Ammo
                 CompleteCraft();
         }
 
-        private void OnDisable()
-        {
-            if (craftInProgress)
-                RefundReservedResources();
-
-            craftInProgress = false;
-            craftProgress = 0f;
-        }
+        private void OnDisable() => ResetProgress();
 
         private void TryBeginCraft()
         {
-            if (inputStorage == null || outputStorage == null)
+            if (!CanBeginCraft())
                 return;
-
-            int desiredAmount = Mathf.Min(targetStock, outputStorage.GetCapacity(ammoType));
-
-            if (outputStorage.GetAmount(ammoType) >= desiredAmount ||
-                outputStorage.GetFreeSpace(ammoType) <= 0 ||
-                inputStorage.GetAmount(ResourceType.Metal) < metalCost ||
-                inputStorage.GetAmount(ResourceType.Echolith) < echolithCost)
-            {
-                return;
-            }
-
-            if (metalCost > 0)
-                inputStorage.Remove(ResourceType.Metal, metalCost);
-
-            if (echolithCost > 0)
-                inputStorage.Remove(ResourceType.Echolith, echolithCost);
 
             craftProgress = 0f;
             craftInProgress = true;
         }
 
+        private bool CanBeginCraft()
+        {
+            if (inputStorage == null || outputStorage == null)
+                return false;
+
+            int desiredStock = Mathf.Min(
+                targetStock,
+                outputStorage.GetCapacity(ammoType));
+            int currentStock = outputStorage.GetAmount(ammoType);
+
+            if (currentStock + outputAmount > desiredStock ||
+                outputStorage.GetFreeSpace(ammoType) < outputAmount)
+            {
+                return false;
+            }
+
+            foreach (KeyValuePair<ResourceType, int> cost in recipeCosts)
+            {
+                if (!inputStorage.ContainsAtLeast(cost.Key, cost.Value))
+                    return false;
+            }
+
+            return true;
+        }
+
         private void CompleteCraft()
         {
-            int craftedAmount = outputStorage.AddUpTo(ammoType, 1);
+            if (!CanBeginCraft() || !inputStorage.TryRemove(recipeCosts))
+            {
+                ResetProgress();
+                return;
+            }
 
-            if (craftedAmount == 0)
-                RefundReservedResources();
+            int craftedAmount = outputStorage.AddUpTo(ammoType, outputAmount);
 
+            if (craftedAmount != outputAmount)
+            {
+                throw new InvalidOperationException(
+                    $"{nameof(AmmoStorage)} accepted {craftedAmount} of " +
+                    $"{outputAmount} {ammoType} after capacity validation.");
+            }
+
+            ResetProgress();
+        }
+
+        private void BuildRecipeCostCache()
+        {
+            recipeCosts.Clear();
+
+            foreach (ResourceCost cost in costs)
+            {
+                if (cost.Amount <= 0)
+                    continue;
+
+                recipeCosts[cost.Type] =
+                    recipeCosts.GetValueOrDefault(cost.Type) + cost.Amount;
+            }
+        }
+
+        private void ResetProgress()
+        {
             craftInProgress = false;
             craftProgress = 0f;
         }
 
-        private void RefundReservedResources()
+        [Serializable]
+        private struct ResourceCost
         {
-            inputStorage?.AddUpTo(ResourceType.Metal, metalCost);
-            inputStorage?.AddUpTo(ResourceType.Echolith, echolithCost);
+            [SerializeField]
+            private ResourceType type;
+
+            [SerializeField, Min(0)]
+            private int amount;
+
+            public ResourceType Type => type;
+            public int Amount => Mathf.Max(0, amount);
+
+            public ResourceCost(ResourceType type, int amount)
+            {
+                this.type = type;
+                this.amount = amount;
+            }
         }
     }
 }

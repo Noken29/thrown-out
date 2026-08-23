@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using Arena;
 using Core.Noise;
@@ -6,29 +7,29 @@ using UnityEngine.Serialization;
 
 namespace Enemies
 {
+    [DisallowMultipleComponent]
     public sealed class EnemySpawner : MonoBehaviour
     {
         [SerializeField]
         private ArenaController arena;
 
         [SerializeField]
-        private EnemyController enemyPrefab;
-
-        [SerializeField]
-        private List<EnemyController> enemyPrefabs = new();
-
-        [SerializeField]
-        private Transform mobileBase;
+        private Transform fallbackTarget;
 
         [SerializeField]
         private Transform enemiesContainer;
 
+        [SerializeField]
+        private ThreatDirector threatDirector;
+
+        [Header("Spawn table")]
+        [SerializeField]
+        private List<EnemySpawnEntry> enemyTypes = new();
+
+        [Header("Pacing")]
         [FormerlySerializedAs("spawnInterval")]
         [SerializeField, Min(0.1f)]
         private float baseSpawnInterval = 10f;
-
-        [SerializeField]
-        private ThreatDirector threatDirector;
 
         [SerializeField, Min(0f)]
         private float threatSpawnRateMultiplier = 0.015f;
@@ -41,12 +42,12 @@ namespace Enemies
 
         private float elapsedTime;
         private float spawnBudget;
-        private EnemyController pendingEnemyPrefab;
+        private EnemySpawnEntry pendingEntry;
 
-        private void Start()
+        private void Awake()
         {
-            if (threatDirector == null)
-                threatDirector = FindAnyObjectByType<ThreatDirector>();
+            if (!ValidateDependencies())
+                enabled = false;
         }
 
         private void Update()
@@ -56,101 +57,134 @@ namespace Enemies
             if (elapsedTime < initialSpawnDelay)
                 return;
 
-            float threat = threatDirector != null ? threatDirector.TotalThreat : 0f;
-            float spawnRate = 1f / Mathf.Max(0.1f, baseSpawnInterval) +
+            float threat = threatDirector != null
+                ? threatDirector.TotalThreat
+                : 0f;
+            float spawnRate = 1f / baseSpawnInterval +
                               threat * threatSpawnRateMultiplier;
-
-            int maximumCost = GetMaximumSpawnCost();
 
             spawnBudget = Mathf.Min(
                 spawnBudget + spawnRate * Time.deltaTime,
-                maximumCost * (maxSpawnsPerFrame + 1f));
+                GetMaximumCost() * (maxSpawnsPerFrame + 1f));
 
-            if (pendingEnemyPrefab == null)
-                pendingEnemyPrefab = ChooseEnemyPrefab();
+            pendingEntry ??= ChooseEntry(threat);
 
             int spawnedThisFrame = 0;
 
-            while (pendingEnemyPrefab != null &&
-                   spawnBudget >= pendingEnemyPrefab.SpawnCost &&
+            while (pendingEntry != null &&
+                   spawnBudget >= pendingEntry.Cost &&
                    spawnedThisFrame < maxSpawnsPerFrame)
             {
-                int cost = pendingEnemyPrefab.SpawnCost;
-
-                if (!SpawnEnemy(pendingEnemyPrefab))
-                    break;
-
-                spawnBudget -= cost;
+                Spawn(pendingEntry.Prefab);
+                spawnBudget -= pendingEntry.Cost;
                 spawnedThisFrame++;
-                pendingEnemyPrefab = ChooseEnemyPrefab();
+                pendingEntry = ChooseEntry(threat);
             }
         }
 
-        private bool SpawnEnemy(EnemyController prefab)
+        private void Spawn(EnemyController prefab)
         {
-            if (arena == null || prefab == null)
-                return false;
-
             Vector3 position = arena.GetRandomEdgeWorldPosition();
-
             EnemyController enemy = Instantiate(
                 prefab,
                 position,
                 Quaternion.identity,
                 enemiesContainer);
 
-            enemy.Initialize(mobileBase);
-            return true;
+            enemy.Initialize(fallbackTarget);
         }
 
-        private EnemyController ChooseEnemyPrefab()
+        private EnemySpawnEntry ChooseEntry(float threat)
         {
             float totalWeight = 0f;
+            EnemySpawnEntry lastEligible = null;
 
-            foreach (EnemyController prefab in GetAvailablePrefabs())
-                totalWeight += prefab.SpawnWeight;
-
-            if (totalWeight <= 0f)
-                return null;
-
-            float roll = Random.value * totalWeight;
-
-            foreach (EnemyController prefab in GetAvailablePrefabs())
+            foreach (EnemySpawnEntry entry in enemyTypes)
             {
-                roll -= prefab.SpawnWeight;
+                if (!entry.IsEligible(threat))
+                    continue;
 
-                if (roll <= 0f)
-                    return prefab;
+                totalWeight += entry.Weight;
+                lastEligible = entry;
             }
 
-            return enemyPrefab;
+            if (lastEligible == null || totalWeight <= 0f)
+                return null;
+
+            float roll = UnityEngine.Random.value * totalWeight;
+
+            foreach (EnemySpawnEntry entry in enemyTypes)
+            {
+                if (!entry.IsEligible(threat))
+                    continue;
+
+                roll -= entry.Weight;
+
+                if (roll <= 0f)
+                    return entry;
+            }
+
+            return lastEligible;
         }
 
-        private int GetMaximumSpawnCost()
+        private int GetMaximumCost()
         {
             int maximumCost = 1;
 
-            foreach (EnemyController prefab in GetAvailablePrefabs())
-                maximumCost = Mathf.Max(maximumCost, prefab.SpawnCost);
+            foreach (EnemySpawnEntry entry in enemyTypes)
+            {
+                if (entry?.Prefab != null)
+                    maximumCost = Mathf.Max(maximumCost, entry.Cost);
+            }
 
             return maximumCost;
         }
 
-        private IEnumerable<EnemyController> GetAvailablePrefabs()
+        private bool ValidateDependencies()
         {
-            bool hasListEntry = false;
-
-            foreach (EnemyController prefab in enemyPrefabs)
+            if (arena == null)
             {
-                if (prefab == null)
-                    continue;
-
-                hasListEntry = true;
-                yield return prefab;
+                Debug.LogError(
+                    $"{nameof(EnemySpawner)} needs an {nameof(ArenaController)}.",
+                    this);
+                return false;
             }
 
-            if (!hasListEntry && enemyPrefab != null)
-                yield return enemyPrefab;
+            foreach (EnemySpawnEntry entry in enemyTypes)
+            {
+                if (entry?.Prefab != null)
+                    return true;
+            }
+
+            Debug.LogError(
+                $"{nameof(EnemySpawner)} has no enemy prefabs in its spawn table.",
+                this);
+            return false;
+        }
+
+        [Serializable]
+        private sealed class EnemySpawnEntry
+        {
+            [SerializeField]
+            private EnemyController prefab;
+
+            [SerializeField, Min(1)]
+            private int cost = 1;
+
+            [SerializeField, Min(0.01f)]
+            private float weight = 1f;
+
+            [SerializeField, Min(0f)]
+            private float minimumThreat;
+
+            public EnemyController Prefab => prefab;
+            public int Cost => Mathf.Max(1, cost);
+            public float Weight => Mathf.Max(0.01f, weight);
+
+            public bool IsEligible(float threat)
+            {
+                return prefab != null && threat >= minimumThreat;
+            }
         }
     }
 }

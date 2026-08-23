@@ -52,7 +52,7 @@ namespace Core.Projectile
             if (otherHealthController == null)
                 return;
             
-            if (ProducerTeam == otherHealthController.team)
+            if (ProducerTeam == otherHealthController.Team)
                 return;
 
             otherHealthController.ApplyDamage(damage);

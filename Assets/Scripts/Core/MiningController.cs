@@ -3,6 +3,7 @@ using UnityEngine;
 
 namespace Core
 {
+    [DisallowMultipleComponent]
     public sealed class MiningController : MonoBehaviour
     {
         [SerializeField, Min(0f)]
@@ -14,20 +15,32 @@ namespace Core
         [SerializeField]
         private MiningTargetProvider targetProvider;
 
-        private ResourceCell _currentTarget;
-        private float _miningProgress;
-        private bool _miningRequested;
+        private ResourceCell currentTarget;
+        private float miningProgress;
+        private bool miningRequested;
 
         public bool IsMining { get; private set; }
         public float MiningPower => miningPower;
-        public ResourceType CurrentResourceType => _currentTarget?.Type;
+        public ResourceType? CurrentResourceType => currentTarget?.Type;
 
         public event System.Action<bool> MiningStateChanged;
         public event System.Action<ResourceType, int> BatchMined;
 
+        private void Awake()
+        {
+            if (outputStorage != null && targetProvider != null)
+                return;
+
+            Debug.LogError(
+                $"{nameof(MiningController)} needs an output storage and " +
+                "a mining target provider.",
+                this);
+            enabled = false;
+        }
+
         public void SetMining(bool value)
         {
-            _miningRequested = value;
+            miningRequested = value;
 
             if (!value)
                 StopMining();
@@ -35,7 +48,7 @@ namespace Core
 
         private void Update()
         {
-            if (!_miningRequested ||
+            if (!miningRequested ||
                 !targetProvider.TryGetTarget(out ResourceCell target) ||
                 target.IsDepleted ||
                 outputStorage.GetFreeSpace(target.Type) <= 0)
@@ -44,19 +57,19 @@ namespace Core
                 return;
             }
 
-            if (!ReferenceEquals(_currentTarget, target))
+            if (!ReferenceEquals(currentTarget, target))
             {
-                _currentTarget = target;
-                _miningProgress = 0f;
+                currentTarget = target;
+                miningProgress = 0f;
             }
 
             SetMiningState(true);
 
-            float density = Mathf.Max(1f, target.Type.Density);
+            float density = Mathf.Max(1f, target.Type.GetDensity());
             float effectiveSpeed = miningPower / density;
-            _miningProgress += effectiveSpeed * Time.deltaTime;
+            miningProgress += effectiveSpeed * Time.deltaTime;
 
-            int completedUnits = Mathf.FloorToInt(_miningProgress);
+            int completedUnits = Mathf.FloorToInt(miningProgress);
 
             if (completedUnits <= 0)
                 return;
@@ -68,7 +81,7 @@ namespace Core
 
             // Completed work is consumed even when the storage or deposit limits the batch.
             // This prevents an instant resource burst after storage space becomes available.
-            _miningProgress = Mathf.Max(0f, _miningProgress - completedUnits);
+            miningProgress = Mathf.Max(0f, miningProgress - completedUnits);
 
             if (transferredAmount > 0)
                 BatchMined?.Invoke(target.Type, transferredAmount);
@@ -79,14 +92,14 @@ namespace Core
 
         private void OnDisable()
         {
-            _miningRequested = false;
+            miningRequested = false;
             StopMining();
         }
 
         private void StopMining()
         {
-            _currentTarget = null;
-            _miningProgress = 0f;
+            currentTarget = null;
+            miningProgress = 0f;
             SetMiningState(false);
         }
 

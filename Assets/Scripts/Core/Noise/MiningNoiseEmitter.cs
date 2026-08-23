@@ -1,3 +1,4 @@
+using Arena.Cell;
 using UnityEngine;
 
 namespace Core.Noise
@@ -51,7 +52,7 @@ namespace Core.Noise
                 return;
             }
 
-            float resourceMultiplier = miningController.CurrentResourceType?.NoiseMultiplier ?? 1f;
+            float resourceMultiplier = miningController.CurrentResourceType?.GetNoiseMultiplier() ?? 1f;
             float noise = miningController.MiningPower * noisePerMiningPower * resourceMultiplier;
             noiseSource.SetActivityNoise(noise);
         }

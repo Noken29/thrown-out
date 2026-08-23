@@ -1,50 +1,81 @@
-﻿using UnityEngine;
+using System;
+using UnityEngine;
+using UnityEngine.Serialization;
 
 namespace Core.Health
 {
-    public class HealthController : MonoBehaviour
+    [DisallowMultipleComponent]
+    public sealed class HealthController : MonoBehaviour
     {
-        [SerializeField, Min(1)] 
-        public int initialHealthAmount = 100;
+        [FormerlySerializedAs("initialHealthAmount")]
+        [SerializeField, Min(1)]
+        private int maxHealth = 100;
 
-        [SerializeField] 
-        public Team team;
+        [SerializeField]
+        private Team team;
 
-        public int RemainingHealthAmount { get; private set; }
+        private int currentHealth;
+        private bool initialized;
 
-        public event System.Action<int> HealthChanged;
-        public event System.Action DamageReceived;
-        public event System.Action Healed;
-        public event System.Action Dead;
-        
+        public int MaxHealth => maxHealth;
+        public int CurrentHealth => initialized ? currentHealth : maxHealth;
+        public int RemainingHealthAmount => CurrentHealth;
+        public Team Team => team;
+        public bool IsDead => CurrentHealth <= 0;
+
+        public event Action<int> HealthChanged;
+        public event Action DamageReceived;
+        public event Action Healed;
+        public event Action Dead;
+
         private void Awake()
         {
-            RemainingHealthAmount = initialHealthAmount;
+            currentHealth = maxHealth;
+            initialized = true;
         }
-        
-        public void ApplyDamage(int damageAmount)
-        {
-            if (damageAmount <= 0 || RemainingHealthAmount <= 0)
-                return;
 
-            RemainingHealthAmount = Mathf.Max(0, RemainingHealthAmount - damageAmount);
-            HealthChanged?.Invoke(RemainingHealthAmount);
+        private void OnValidate()
+        {
+            maxHealth = Mathf.Max(1, maxHealth);
+        }
+
+        public int ApplyDamage(int requestedDamage)
+        {
+            if (requestedDamage <= 0 || IsDead)
+                return 0;
+
+            int appliedDamage = Mathf.Min(requestedDamage, currentHealth);
+            currentHealth -= appliedDamage;
+            HealthChanged?.Invoke(CurrentHealth);
             DamageReceived?.Invoke();
 
-            if (RemainingHealthAmount == 0)
+            if (IsDead)
                 Dead?.Invoke();
+
+            return appliedDamage;
         }
 
-        public void ApplyHeal(int healAmount)
+        public int ApplyHeal(int requestedHealing)
         {
-            if (healAmount <= 0 || RemainingHealthAmount <= 0)
-                return;
+            if (requestedHealing <= 0 || IsDead)
+                return 0;
 
-            RemainingHealthAmount = Mathf.Min(
-                initialHealthAmount,
-                RemainingHealthAmount + healAmount);
-            HealthChanged?.Invoke(RemainingHealthAmount);
+            int appliedHealing = Mathf.Min(
+                requestedHealing,
+                maxHealth - CurrentHealth);
+
+            if (appliedHealing <= 0)
+                return 0;
+
+            currentHealth += appliedHealing;
+            HealthChanged?.Invoke(CurrentHealth);
             Healed?.Invoke();
+            return appliedHealing;
+        }
+
+        public void Kill()
+        {
+            ApplyDamage(CurrentHealth);
         }
     }
 }

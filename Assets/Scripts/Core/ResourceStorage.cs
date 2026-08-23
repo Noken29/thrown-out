@@ -1,35 +1,80 @@
+using System;
 using System.Collections.Generic;
 using Arena.Cell;
 using UnityEngine;
 
 namespace Core
 {
+    [DisallowMultipleComponent]
     public sealed class ResourceStorage : MonoBehaviour, IResourceStorage
     {
-        public event System.Action<ResourceType, int, int> Changed;
+        [Serializable]
+        private struct ResourceSlot
+        {
+            [SerializeField]
+            private ResourceType type;
 
-        private readonly Dictionary<ResourceType, int> _resources = new();
+            [SerializeField, Min(0)]
+            private int capacity;
 
-        [SerializeField, Min(0)]
-        private int metalCapacity = 200;
+            [SerializeField, Min(0)]
+            private int initialAmount;
 
-        [SerializeField, Min(0)]
-        private int echolithCapacity = 100;
+            public ResourceType Type => type;
+            public int Capacity => Mathf.Max(0, capacity);
+            public int InitialAmount => Mathf.Clamp(initialAmount, 0, Capacity);
+
+            public ResourceSlot(
+                ResourceType type,
+                int capacity,
+                int initialAmount = 0)
+            {
+                this.type = type;
+                this.capacity = capacity;
+                this.initialAmount = initialAmount;
+            }
+        }
+
+        [SerializeField]
+        private List<ResourceSlot> slots = new()
+        {
+            new ResourceSlot(ResourceType.Metal, 200),
+            new ResourceSlot(ResourceType.Echolith, 100)
+        };
+
+        private readonly Dictionary<ResourceType, int> capacities = new();
+        private readonly Dictionary<ResourceType, int> amounts = new();
+
+        public event Action<ResourceType, int, int> Changed;
+
+        private void Awake()
+        {
+            capacities.Clear();
+            amounts.Clear();
+
+            foreach (ResourceSlot slot in slots)
+            {
+                if (capacities.ContainsKey(slot.Type))
+                {
+                    Debug.LogWarning(
+                        $"Duplicate {slot.Type} slot in {nameof(ResourceStorage)}; " +
+                        "the last slot wins.",
+                        this);
+                }
+
+                capacities[slot.Type] = slot.Capacity;
+                amounts[slot.Type] = slot.InitialAmount;
+            }
+        }
 
         public int GetAmount(ResourceType type)
         {
-            return _resources.GetValueOrDefault(type);
+            return amounts.GetValueOrDefault(type);
         }
 
         public int GetCapacity(ResourceType type)
         {
-            if (type == ResourceType.Metal)
-                return metalCapacity;
-
-            if (type == ResourceType.Echolith)
-                return echolithCapacity;
-
-            return 0;
+            return capacities.GetValueOrDefault(type);
         }
 
         public int GetFreeSpace(ResourceType type)
@@ -39,26 +84,66 @@ namespace Core
 
         public int AddUpTo(ResourceType type, int requestedAmount)
         {
-            int acceptedAmount = Mathf.Min(requestedAmount, GetFreeSpace(type));
+            int acceptedAmount = Mathf.Min(
+                Mathf.Max(0, requestedAmount),
+                GetFreeSpace(type));
 
             if (acceptedAmount <= 0)
                 return 0;
 
             int newAmount = GetAmount(type) + acceptedAmount;
-            _resources[type] = newAmount;
+            amounts[type] = newAmount;
             Changed?.Invoke(type, newAmount, GetCapacity(type));
             return acceptedAmount;
         }
 
-        public bool Remove(ResourceType type, int requestedAmount)
+        public bool ContainsAtLeast(ResourceType type, int requestedAmount)
         {
-            if (requestedAmount <= 0 || GetAmount(type) - requestedAmount < 0)
+            return requestedAmount >= 0 && GetAmount(type) >= requestedAmount;
+        }
+
+        public bool TryRemove(ResourceType type, int requestedAmount)
+        {
+            if (requestedAmount <= 0 || !ContainsAtLeast(type, requestedAmount))
                 return false;
-            
+
             int newAmount = GetAmount(type) - requestedAmount;
-            _resources[type] = newAmount;
+            amounts[type] = newAmount;
             Changed?.Invoke(type, newAmount, GetCapacity(type));
             return true;
+        }
+
+        public bool TryRemove(
+            IReadOnlyDictionary<ResourceType, int> requestedAmounts)
+        {
+            if (requestedAmounts == null || requestedAmounts.Count == 0)
+                return false;
+
+            foreach (KeyValuePair<ResourceType, int> request in requestedAmounts)
+            {
+                if (request.Value <= 0 ||
+                    !ContainsAtLeast(request.Key, request.Value))
+                {
+                    return false;
+                }
+            }
+
+            foreach (KeyValuePair<ResourceType, int> request in requestedAmounts)
+            {
+                int newAmount = GetAmount(request.Key) - request.Value;
+                amounts[request.Key] = newAmount;
+                Changed?.Invoke(
+                    request.Key,
+                    newAmount,
+                    GetCapacity(request.Key));
+            }
+
+            return true;
+        }
+
+        public bool Remove(ResourceType type, int requestedAmount)
+        {
+            return TryRemove(type, requestedAmount);
         }
     }
 }

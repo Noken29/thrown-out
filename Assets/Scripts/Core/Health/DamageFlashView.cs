@@ -41,13 +41,6 @@ namespace Core.Health
                 return;
             }
 
-            foreach (SpriteRenderer source in sourceRenderers)
-            {
-                if (source != null)
-                    overlays.Add(new OverlayBinding(source, overlayMaterial));
-            }
-
-            SetOpacity(0f);
         }
 
         private void OnEnable()
@@ -66,6 +59,9 @@ namespace Core.Health
 
         private void LateUpdate()
         {
+            if (overlays.Count == 0)
+                return;
+
             float remainingTime = flashEndTime - Time.time;
             float opacity = remainingTime <= 0f
                 ? 0f
@@ -76,8 +72,21 @@ namespace Core.Health
 
         private void OnDamageReceived()
         {
+            EnsureOverlaysCreated();
             flashEndTime = Time.time + flashDuration;
             SetOpacity(maxOpacity);
+        }
+
+        private void EnsureOverlaysCreated()
+        {
+            if (overlays.Count > 0)
+                return;
+
+            foreach (SpriteRenderer source in sourceRenderers)
+            {
+                if (source != null)
+                    overlays.Add(new OverlayBinding(source, overlayMaterial));
+            }
         }
 
         private void SetOpacity(float opacity)

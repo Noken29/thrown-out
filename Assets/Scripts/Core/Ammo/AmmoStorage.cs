@@ -37,15 +37,28 @@ namespace Core.Ammo
         };
 
         private readonly Dictionary<AmmoType, int> amounts = new();
+        private readonly Dictionary<AmmoType, int> capacities = new();
 
         public event Action<AmmoType, int, int> Changed;
 
         private void Awake()
         {
             amounts.Clear();
+            capacities.Clear();
 
             foreach (AmmoSlot slot in slots)
+            {
+                if (capacities.ContainsKey(slot.Type))
+                {
+                    Debug.LogWarning(
+                        $"Duplicate {slot.Type} slot in {nameof(AmmoStorage)}; " +
+                        "the last slot wins.",
+                        this);
+                }
+
+                capacities[slot.Type] = slot.Capacity;
                 amounts[slot.Type] = slot.InitialAmount;
+            }
         }
 
         public int GetAmount(AmmoType type)
@@ -55,13 +68,7 @@ namespace Core.Ammo
 
         public int GetCapacity(AmmoType type)
         {
-            foreach (AmmoSlot slot in slots)
-            {
-                if (slot.Type == type)
-                    return slot.Capacity;
-            }
-
-            return 0;
+            return capacities.GetValueOrDefault(type);
         }
 
         public int GetFreeSpace(AmmoType type)
@@ -71,7 +78,9 @@ namespace Core.Ammo
 
         public int AddUpTo(AmmoType type, int requestedAmount)
         {
-            int acceptedAmount = Mathf.Min(requestedAmount, GetFreeSpace(type));
+            int acceptedAmount = Mathf.Min(
+                Mathf.Max(0, requestedAmount),
+                GetFreeSpace(type));
 
             if (acceptedAmount <= 0)
                 return 0;
