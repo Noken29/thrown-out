@@ -132,6 +132,7 @@ GameObject:
   - component: {fileID: 8600002012}
   - component: {fileID: 8600002013}
   - component: {fileID: 8600002014}
+  - component: {fileID: 8600002015}
   m_Layer: 0
   m_Name: EnemyBiter
   m_TagString: Untagged
@@ -323,3 +324,17 @@ MonoBehaviour:
   damage: 2
   range: 1.5
   interval: 0.6
+--- !u!114 &8600002015
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6247406435266782463}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d20a0000000000000000000000000006, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::Core.Health.CombatTarget
+  healthController: {fileID: 999141597666721428}
+  targetPoint: {fileID: 0}

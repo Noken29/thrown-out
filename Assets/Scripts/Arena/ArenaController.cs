@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using Arena.Cell;
 using Arena.Generation;
@@ -151,6 +152,19 @@ namespace Arena
             int searchRadius,
             out ResourceCell resourceCell)
         {
+            return TryFindClosestResource(
+                worldPosition,
+                searchRadius,
+                null,
+                out resourceCell);
+        }
+
+        public bool TryFindClosestResource(
+            Vector3 worldPosition,
+            int searchRadius,
+            Predicate<ResourceCell> predicate,
+            out ResourceCell resourceCell)
+        {
             Vector3Int center = resources.WorldToCell(worldPosition);
             int radiusSquared = searchRadius * searchRadius;
             int closestDistanceSquared = int.MaxValue;
@@ -172,7 +186,8 @@ namespace Arena
                         center + new Vector3Int(shiftX, shiftY, 0);
                     ResourceCell candidate = resourceMap.TryGet(position);
 
-                    if (candidate == null || candidate.IsDepleted)
+                    if (candidate == null || candidate.IsDepleted ||
+                        (predicate != null && !predicate(candidate)))
                         continue;
 
                     resourceCell = candidate;
@@ -183,6 +198,11 @@ namespace Arena
             return resourceCell != null;
         }
 
+        public Vector3 GetCellCenterWorld(Vector3Int position)
+        {
+            return terrain.GetCellCenterWorld(position);
+        }
+
         public Vector3 GetRandomEdgeWorldPosition()
         {
             if (edgeCells.Count == 0)
@@ -191,7 +211,7 @@ namespace Arena
                 return transform.position;
             }
 
-            int index = Random.Range(0, edgeCells.Count);
+            int index = UnityEngine.Random.Range(0, edgeCells.Count);
             return terrain.GetCellCenterWorld(edgeCells[index]);
         }
 

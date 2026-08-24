@@ -1,6 +1,7 @@
 using Core.Ammo;
 using Core.Health;
 using Core.Noise;
+using Drones;
 using TMPro;
 using UnityEngine;
 
@@ -16,6 +17,9 @@ namespace UI
 
         [SerializeField]
         private ThreatDirector threatDirector;
+
+        [SerializeField]
+        private DroneBay droneBay;
 
         [SerializeField]
         private TMP_Text statusText;
@@ -45,6 +49,9 @@ namespace UI
             if (threatDirector != null)
                 threatDirector.ThreatChanged += OnThreatChanged;
 
+            if (droneBay != null)
+                droneBay.ActiveCountChanged += OnDroneCountChanged;
+
             Refresh();
         }
 
@@ -58,6 +65,9 @@ namespace UI
 
             if (threatDirector != null)
                 threatDirector.ThreatChanged -= OnThreatChanged;
+
+            if (droneBay != null)
+                droneBay.ActiveCountChanged -= OnDroneCountChanged;
         }
 
         private void OnHealthChanged(int currentHealth)
@@ -75,6 +85,11 @@ namespace UI
             Refresh();
         }
 
+        private void OnDroneCountChanged(int activeCount, int maximumCount)
+        {
+            Refresh();
+        }
+
         private void Refresh()
         {
             if (healthController == null || statusText == null)
@@ -84,14 +99,23 @@ namespace UI
             int shellCapacity = ammoStorage?.GetCapacity(AmmoType.CannonShell) ?? 0;
             float threat = threatDirector?.TotalThreat ?? 0f;
             float vibration = threatDirector?.CurrentNoise ?? 0f;
+            int activeDrones = droneBay?.ActiveDroneCount ?? 0;
+            int maximumDrones = droneBay?.MaximumActiveDrones ?? 0;
+            int miningDroneCost =
+                droneBay?.GetMetalCost(DroneType.Mining) ?? 0;
+            int explosiveDroneCost =
+                droneBay?.GetMetalCost(DroneType.Explosive) ?? 0;
 
             statusText.text =
                 "<color=#68E0CE><b>MOBILE BASE</b></color>\n" +
                 $"INTEGRITY   {healthController.CurrentHealth,3} / " +
                 $"{healthController.MaxHealth}\n" +
                 $"SHELLS      {shells,3} / {shellCapacity}\n" +
+                $"DRONES      {activeDrones,3} / {maximumDrones}\n" +
                 $"THREAT      {threat,5:0.0}\n" +
-                $"VIBRATION   {vibration,5:0.0}";
+                $"VIBRATION   {vibration,5:0.0}\n" +
+                $"<color=#86E6D5>[1] MINER {miningDroneCost}M</color>   " +
+                $"<color=#FF9A3D>[2] BOMBER {explosiveDroneCost}M</color>";
         }
 
         private TMP_Text CreateStatusText()

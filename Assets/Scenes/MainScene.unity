@@ -840,7 +840,39 @@ Transform:
   m_Children:
   - {fileID: 2036136670}
   - {fileID: 778410162}
+  - {fileID: 8600001501}
   m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &8600001500
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 8600001501}
+  m_Layer: 0
+  m_Name: Drones
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &8600001501
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8600001500}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 965307907}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1026087627
 GameObject:
@@ -1576,6 +1608,8 @@ GameObject:
   - component: {fileID: 8600001201}
   - component: {fileID: 8600001202}
   - component: {fileID: 8600001203}
+  - component: {fileID: 8600001400}
+  - component: {fileID: 8600001401}
   m_Layer: 0
   m_Name: MobileBase
   m_TagString: Untagged
@@ -2344,7 +2378,7 @@ RectTransform:
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 0, y: 1}
   m_AnchoredPosition: {x: 24, y: -24}
-  m_SizeDelta: {x: 340, y: 154}
+  m_SizeDelta: {x: 470, y: 220}
   m_Pivot: {x: 0, y: 1}
 --- !u!222 &2100001022
 CanvasRenderer:
@@ -2399,6 +2433,7 @@ MonoBehaviour:
   healthController: {fileID: 1533184313}
   ammoStorage: {fileID: 8600001202}
   threatDirector: {fileID: 8600001300}
+  droneBay: {fileID: 8600001400}
   statusText: {fileID: 0}
 --- !u!114 &8600000800
 MonoBehaviour:
@@ -2563,6 +2598,43 @@ MonoBehaviour:
   outputAmount: 1
   craftDuration: 0.5
   targetStock: 20
+--- !u!114 &8600001400
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1533184304}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d20a0000000000000000000000000004, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::Drones.DroneBay
+  arena: {fileID: 309248330}
+  homeStorage: {fileID: 1533184308}
+  launchPoint: {fileID: 1533184305}
+  droneContainer: {fileID: 8600001501}
+  maximumActiveDrones: 10
+  blueprints:
+  - type: 0
+    prefab: {fileID: 1007, guid: d20b0000000000000000000000000001, type: 3}
+    metalCost: 5
+  - type: 1
+    prefab: {fileID: 1007, guid: d20b0000000000000000000000000002, type: 3}
+    metalCost: 3
+--- !u!114 &8600001401
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1533184304}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d20a0000000000000000000000000005, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::Drones.DroneHotkeyInput
+  droneBay: {fileID: 8600001400}
 --- !u!114 &8600001300
 MonoBehaviour:
   m_ObjectHideFlags: 0
