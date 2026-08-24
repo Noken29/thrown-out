@@ -1297,18 +1297,18 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Enemies.EnemySpawner
   arena: {fileID: 309248330}
-  fallbackTarget: {fileID: 1533184305}
+  fallbackTarget: {fileID: 0}
   enemiesContainer: {fileID: 778410162}
   threatDirector: {fileID: 8600001300}
   enemyTypes:
-  - prefab: {fileID: -3917331815700552912, guid: ea7db5bf746842841b6e0e7555d1a491, type: 3}
-    cost: 1
-    weight: 1
-    minimumThreat: 0
   - prefab: {fileID: -3917331815700552912, guid: f63bff27ea0a4d139c2ed3457d8c6e01, type: 3}
-    cost: 3
-    weight: 1
+    cost: 1
+    weight: 10
     minimumThreat: 0
+  - prefab: {fileID: -3917331815700552912, guid: ea7db5bf746842841b6e0e7555d1a491, type: 3}
+    cost: 3
+    weight: 5
+    minimumThreat: 0.5
   baseSpawnInterval: 2
   threatSpawnRateMultiplier: 0.015
   initialSpawnDelay: 3
@@ -2559,7 +2559,7 @@ MonoBehaviour:
   ammoType: 0
   costs:
   - type: 0
-    amount: 1
+    amount: 3
   outputAmount: 1
   craftDuration: 0.5
   targetStock: 20
