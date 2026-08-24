@@ -38,11 +38,20 @@ namespace Core.Ammo
 
         private readonly Dictionary<AmmoType, int> amounts = new();
         private readonly Dictionary<AmmoType, int> capacities = new();
+        private bool initialized;
 
         public event Action<AmmoType, int, int> Changed;
 
         private void Awake()
         {
+            EnsureInitialized();
+        }
+
+        private void EnsureInitialized()
+        {
+            if (initialized)
+                return;
+
             amounts.Clear();
             capacities.Clear();
 
@@ -59,15 +68,19 @@ namespace Core.Ammo
                 capacities[slot.Type] = slot.Capacity;
                 amounts[slot.Type] = slot.InitialAmount;
             }
+
+            initialized = true;
         }
 
         public int GetAmount(AmmoType type)
         {
+            EnsureInitialized();
             return amounts.GetValueOrDefault(type);
         }
 
         public int GetCapacity(AmmoType type)
         {
+            EnsureInitialized();
             return capacities.GetValueOrDefault(type);
         }
 

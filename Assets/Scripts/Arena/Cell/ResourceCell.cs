@@ -6,6 +6,7 @@ namespace Arena.Cell
     {
         public Vector3Int Position { get; }
         public ResourceType Type { get; }
+        public int VeinId { get; }
         public int InitialAmount { get; }
         public int Capacity { get; }
         public int RemainingAmount { get; private set; }
@@ -34,7 +35,12 @@ namespace Arena.Cell
         public event System.Action<ResourceCell> Depleted;
 
         public ResourceCell(Vector3Int position, ResourceType type, int initialAmount)
-            : this(position, type, initialAmount, initialAmount)
+            : this(
+                position,
+                type,
+                initialAmount,
+                initialAmount,
+                position.GetHashCode())
         {
         }
 
@@ -43,9 +49,25 @@ namespace Arena.Cell
             ResourceType type,
             int initialAmount,
             int capacity)
+            : this(
+                position,
+                type,
+                initialAmount,
+                capacity,
+                position.GetHashCode())
+        {
+        }
+
+        public ResourceCell(
+            Vector3Int position,
+            ResourceType type,
+            int initialAmount,
+            int capacity,
+            int veinId)
         {
             Position = position;
             Type = type;
+            VeinId = veinId;
             Capacity = Mathf.Max(1, capacity);
             InitialAmount = Mathf.Clamp(initialAmount, 0, Capacity);
             RemainingAmount = InitialAmount;

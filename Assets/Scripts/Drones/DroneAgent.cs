@@ -28,6 +28,7 @@ namespace Drones
         private Rigidbody2D rb;
         private bool initialized;
         private bool dead;
+        private bool homeProtected;
 
         protected DroneLaunchContext Context { get; private set; }
         protected HealthController Health => healthController;
@@ -105,6 +106,15 @@ namespace Drones
                 animationView?.SetFlying();
         }
 
+        protected void SetHomeProtection(bool protectedAtHome)
+        {
+            if (homeProtected == protectedAtHome || healthController == null)
+                return;
+
+            homeProtected = protectedAtHome;
+            healthController.SetInvulnerable(this, protectedAtHome);
+        }
+
         private void OnDead()
         {
             if (dead)
@@ -127,6 +137,8 @@ namespace Drones
 
         protected virtual void OnDestroy()
         {
+            SetHomeProtection(false);
+
             if (healthController != null)
                 healthController.Dead -= OnDead;
 
@@ -139,15 +151,18 @@ namespace Drones
         public Transform HomePoint { get; }
         public ResourceStorage HomeStorage { get; }
         public ArenaController Arena { get; }
+        public DroneBay HomeBay { get; }
 
         public DroneLaunchContext(
             Transform homePoint,
             ResourceStorage homeStorage,
-            ArenaController arena)
+            ArenaController arena,
+            DroneBay homeBay)
         {
             HomePoint = homePoint;
             HomeStorage = homeStorage;
             Arena = arena;
+            HomeBay = homeBay;
         }
     }
 }

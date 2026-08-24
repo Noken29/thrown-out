@@ -268,10 +268,13 @@ MonoBehaviour:
   deathVisualDuration: 0.15
   cargoCapacity: 10
   miningPower: 5
-  resourceSearchRadius: 64
+  maximumOperatingDistance: 14
   resourceSearchInterval: 1
   landingDistance: 0.2
   unloadingDistance: 0.45
+  orbitRadius: 1.5
+  orbitAngularSpeed: 75
+  homeProtectionRadius: 2.25
   noiseSource: {fileID: 1008}
   noisePerMiningPower: 0.15
 --- !u!114 &1008

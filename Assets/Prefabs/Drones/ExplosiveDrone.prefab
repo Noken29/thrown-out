@@ -269,3 +269,4 @@ MonoBehaviour:
   retargetInterval: 0.2
   loiterRadius: 1.5
   loiterDegreesPerSecond: 55
+  homeProtectionRadius: 2.25

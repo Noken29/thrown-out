@@ -61,6 +61,7 @@ namespace Arena.Generation
         private void GenerateResources(ArenaGenerationResult result)
         {
             int normalizedRadius = settings.Radius - 2;
+            int nextVeinId = 1;
             var occupied = new HashSet<Vector3Int>();
 
             int echolithVeinCount = random.Range(
@@ -76,19 +77,22 @@ namespace Arena.Generation
                 result,
                 echolithVeinCount,
                 normalizedRadius,
-                occupied);
+                occupied,
+                ref nextVeinId);
             GenerateMetalVeins(
                 result,
                 metalVeinCount,
                 normalizedRadius,
-                occupied);
+                occupied,
+                ref nextVeinId);
         }
 
         private void GenerateMetalVeins(
             ArenaGenerationResult result,
             int veinCount,
             int normalizedRadius,
-            HashSet<Vector3Int> occupied)
+            HashSet<Vector3Int> occupied,
+            ref int nextVeinId)
         {
             for (int veinIndex = 0; veinIndex < veinCount; veinIndex++)
             {
@@ -110,7 +114,8 @@ namespace Arena.Generation
                     center,
                     veinRadius,
                     normalizedRadius,
-                    occupied);
+                    occupied,
+                    nextVeinId++);
             }
         }
 
@@ -119,7 +124,8 @@ namespace Arena.Generation
             Vector3Int center,
             int veinRadius,
             int normalizedRadius,
-            HashSet<Vector3Int> occupied)
+            HashSet<Vector3Int> occupied,
+            int veinId)
         {
             float irregularEdgeStart = veinRadius * 0.65f;
             int mapRadiusSquared = normalizedRadius * normalizedRadius;
@@ -165,7 +171,8 @@ namespace Arena.Generation
                         position,
                         ResourceType.Metal,
                         initialAmount,
-                        settings.Metal.MaximumAmountPerCell));
+                        settings.Metal.MaximumAmountPerCell,
+                        veinId));
                 }
             }
         }
@@ -204,7 +211,8 @@ namespace Arena.Generation
             ArenaGenerationResult result,
             int veinCount,
             int normalizedRadius,
-            HashSet<Vector3Int> occupied)
+            HashSet<Vector3Int> occupied,
+            ref int nextVeinId)
         {
             for (int veinIndex = 0; veinIndex < veinCount; veinIndex++)
             {
@@ -225,6 +233,7 @@ namespace Arena.Generation
                     start
                 };
                 var localCells = new HashSet<Vector3Int> { start };
+                int veinId = nextVeinId++;
 
                 while (veinCells.Count < targetTileCount &&
                        TryGrowConnectedVein(
@@ -249,7 +258,8 @@ namespace Arena.Generation
                         position,
                         ResourceType.Echolith,
                         initialAmount,
-                        initialAmount));
+                        initialAmount,
+                        veinId));
                 }
             }
         }
@@ -413,17 +423,34 @@ namespace Arena.Generation
         public ResourceType Type { get; }
         public int InitialAmount { get; }
         public int Capacity { get; }
+        public int VeinId { get; }
 
         public ResourceSpawnData(
             Vector3Int position,
             ResourceType type,
             int initialAmount,
             int capacity)
+            : this(
+                position,
+                type,
+                initialAmount,
+                capacity,
+                position.GetHashCode())
+        {
+        }
+
+        public ResourceSpawnData(
+            Vector3Int position,
+            ResourceType type,
+            int initialAmount,
+            int capacity,
+            int veinId)
         {
             Position = position;
             Type = type;
             InitialAmount = initialAmount;
             Capacity = capacity;
+            VeinId = veinId;
         }
     }
 

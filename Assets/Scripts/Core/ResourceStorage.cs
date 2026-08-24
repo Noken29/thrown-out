@@ -44,11 +44,20 @@ namespace Core
 
         private readonly Dictionary<ResourceType, int> capacities = new();
         private readonly Dictionary<ResourceType, int> amounts = new();
+        private bool initialized;
 
         public event Action<ResourceType, int, int> Changed;
 
         private void Awake()
         {
+            EnsureInitialized();
+        }
+
+        private void EnsureInitialized()
+        {
+            if (initialized)
+                return;
+
             capacities.Clear();
             amounts.Clear();
 
@@ -65,15 +74,19 @@ namespace Core
                 capacities[slot.Type] = slot.Capacity;
                 amounts[slot.Type] = slot.InitialAmount;
             }
+
+            initialized = true;
         }
 
         public int GetAmount(ResourceType type)
         {
+            EnsureInitialized();
             return amounts.GetValueOrDefault(type);
         }
 
         public int GetCapacity(ResourceType type)
         {
+            EnsureInitialized();
             return capacities.GetValueOrDefault(type);
         }
 

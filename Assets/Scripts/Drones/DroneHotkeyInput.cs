@@ -31,10 +31,13 @@ namespace Drones
                 return;
 
             if (keyboard.digit1Key.wasPressedThisFrame)
-                droneBay.TryDeploy(DroneType.Mining);
+                droneBay.TryOrder(DroneType.Mining);
 
             if (keyboard.digit2Key.wasPressedThisFrame)
-                droneBay.TryDeploy(DroneType.Explosive);
+                droneBay.TryOrder(DroneType.Explosive);
+
+            if (keyboard.digit3Key.wasPressedThisFrame)
+                droneBay.CycleMiningResource();
         }
     }
 }

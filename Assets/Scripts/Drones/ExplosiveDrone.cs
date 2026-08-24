@@ -25,6 +25,9 @@ namespace Drones
         [SerializeField]
         private float loiterDegreesPerSecond = 55f;
 
+        [SerializeField, Min(0.1f)]
+        private float homeProtectionRadius = 2.25f;
+
         private CombatTarget currentTarget;
         private float timeUntilRetarget;
         private float loiterAngle;
@@ -40,6 +43,10 @@ namespace Drones
         {
             if (IsDead || Context.HomePoint == null)
                 return;
+
+            SetHomeProtection(
+                Vector2.Distance(Position, Context.HomePoint.position) <=
+                homeProtectionRadius);
 
             timeUntilRetarget -= Time.fixedDeltaTime;
 

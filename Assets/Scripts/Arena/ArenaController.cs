@@ -70,6 +70,7 @@ namespace Arena
 
         private readonly CellMap<ResourceCell> resourceMap = new();
         private readonly List<Vector3Int> edgeCells = new();
+        private readonly Dictionary<int, UnityEngine.Object> veinReservations = new();
 
         private void Awake()
         {
@@ -101,6 +102,8 @@ namespace Arena
         {
             foreach (ResourceCell cell in resourceMap.Values)
                 cell.Depleted -= OnResourceDepleted;
+
+            veinReservations.Clear();
         }
 
         private void OnValidate()
@@ -203,6 +206,101 @@ namespace Arena
             return terrain.GetCellCenterWorld(position);
         }
 
+        public bool TryReserveClosestVein(
+            Vector3 worldPosition,
+            float maximumDistance,
+            ResourceType type,
+            UnityEngine.Object owner,
+            out ResourceCell resourceCell)
+        {
+            if (owner == null)
+                throw new ArgumentNullException(nameof(owner));
+
+            float maximumDistanceSquared = maximumDistance * maximumDistance;
+            float closestDistanceSquared = float.MaxValue;
+            resourceCell = null;
+
+            foreach (ResourceCell candidate in resourceMap.Values)
+            {
+                if (candidate.IsDepleted || candidate.Type != type)
+                    continue;
+
+                if (veinReservations.TryGetValue(
+                        candidate.VeinId,
+                        out UnityEngine.Object existingOwner))
+                {
+                    if (existingOwner != null && existingOwner != owner)
+                        continue;
+
+                    if (existingOwner == null)
+                        veinReservations.Remove(candidate.VeinId);
+                }
+
+                Vector3 candidatePosition =
+                    resources.GetCellCenterWorld(candidate.Position);
+                float distanceSquared =
+                    (candidatePosition - worldPosition).sqrMagnitude;
+
+                if (distanceSquared > maximumDistanceSquared ||
+                    distanceSquared >= closestDistanceSquared)
+                {
+                    continue;
+                }
+
+                closestDistanceSquared = distanceSquared;
+                resourceCell = candidate;
+            }
+
+            if (resourceCell == null)
+                return false;
+
+            veinReservations[resourceCell.VeinId] = owner;
+            return true;
+        }
+
+        public bool TryFindClosestResourceInVein(
+            int veinId,
+            Vector3 worldPosition,
+            out ResourceCell resourceCell)
+        {
+            float closestDistanceSquared = float.MaxValue;
+            resourceCell = null;
+
+            foreach (ResourceCell candidate in resourceMap.Values)
+            {
+                if (candidate.IsDepleted || candidate.VeinId != veinId)
+                    continue;
+
+                Vector3 candidatePosition =
+                    resources.GetCellCenterWorld(candidate.Position);
+                float distanceSquared =
+                    (candidatePosition - worldPosition).sqrMagnitude;
+
+                if (distanceSquared >= closestDistanceSquared)
+                    continue;
+
+                closestDistanceSquared = distanceSquared;
+                resourceCell = candidate;
+            }
+
+            return resourceCell != null;
+        }
+
+        public void ReleaseVeinReservation(
+            int veinId,
+            UnityEngine.Object owner)
+        {
+            if (!veinReservations.TryGetValue(
+                    veinId,
+                    out UnityEngine.Object existingOwner) ||
+                existingOwner != owner)
+            {
+                return;
+            }
+
+            veinReservations.Remove(veinId);
+        }
+
         public Vector3 GetRandomEdgeWorldPosition()
         {
             if (edgeCells.Count == 0)
@@ -255,7 +353,8 @@ namespace Arena
                 spawn.Position,
                 spawn.Type,
                 spawn.InitialAmount,
-                spawn.Capacity);
+                spawn.Capacity,
+                spawn.VeinId);
 
             resourceCell.Depleted += OnResourceDepleted;
             resourceMap.Add(resourceCell);
@@ -267,6 +366,14 @@ namespace Arena
             resourceCell.Depleted -= OnResourceDepleted;
             resourceMap.Remove(resourceCell);
             resourcePresenter.Remove(resourceCell);
+
+            foreach (ResourceCell remainingCell in resourceMap.Values)
+            {
+                if (remainingCell.VeinId == resourceCell.VeinId)
+                    return;
+            }
+
+            veinReservations.Remove(resourceCell.VeinId);
         }
     }
 }
