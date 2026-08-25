@@ -76,6 +76,52 @@ namespace Core.Health
             return closest;
         }
 
+        public static CombatTarget FindHighestHealth(
+            Team team,
+            Vector2 origin,
+            float maximumDistance)
+        {
+            float maximumDistanceSquared = maximumDistance * maximumDistance;
+            float bestDistanceSquared = float.MaxValue;
+            int bestHealth = -1;
+            CombatTarget bestTarget = null;
+
+            for (int index = ActiveTargets.Count - 1; index >= 0; index--)
+            {
+                CombatTarget candidate = ActiveTargets[index];
+
+                if (candidate == null)
+                {
+                    ActiveTargets.RemoveAt(index);
+                    continue;
+                }
+
+                if (!candidate.IsAvailable || candidate.Health.Team != team)
+                    continue;
+
+                float distanceSquared =
+                    (candidate.Position - origin).sqrMagnitude;
+
+                if (distanceSquared > maximumDistanceSquared)
+                    continue;
+
+                int health = candidate.Health.CurrentHealth;
+
+                if (health < bestHealth ||
+                    health == bestHealth &&
+                    distanceSquared >= bestDistanceSquared)
+                {
+                    continue;
+                }
+
+                bestHealth = health;
+                bestDistanceSquared = distanceSquared;
+                bestTarget = candidate;
+            }
+
+            return bestTarget;
+        }
+
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetRegistry()
         {

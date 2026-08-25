@@ -1,3 +1,4 @@
+using Balance;
 using Core.Health;
 using UnityEngine;
 
@@ -9,9 +10,6 @@ namespace Enemies
     {
         [SerializeField]
         private HealthController healthController;
-
-        [SerializeField, Min(1)]
-        private int damage = 1;
 
         private void Awake()
         {
@@ -45,7 +43,8 @@ namespace Enemies
             if (!CanDamage(healthController, targetHealth))
                 return;
 
-            targetHealth.ApplyDamage(damage);
+            targetHealth.ApplyDamage(
+                GameBalanceConfig.Current.Combat.explosiveContactDamage);
             healthController.Kill();
         }
     }

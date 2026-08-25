@@ -29,11 +29,13 @@ namespace Drones
         private bool initialized;
         private bool dead;
         private bool homeProtected;
+        private bool storedAtHome;
 
         protected DroneLaunchContext Context { get; private set; }
         protected HealthController Health => healthController;
         protected Vector2 Position => rb.position;
         protected bool IsDead => dead;
+        protected bool IsStoredAtHome => storedAtHome;
 
         public event Action<DroneAgent> Released;
 
@@ -115,6 +117,51 @@ namespace Drones
             healthController.SetInvulnerable(this, protectedAtHome);
         }
 
+        protected void SetStoredAtHome(bool stored)
+        {
+            if (storedAtHome == stored || dead)
+                return;
+
+            storedAtHome = stored;
+            StopFlight();
+            SetHomeProtection(stored);
+
+            if (rb != null)
+            {
+                if (stored)
+                {
+                    rb.simulated = false;
+                }
+                else
+                {
+                    if (Context.HomePoint != null)
+                    {
+                        Vector3 homePosition = Context.HomePoint.position;
+                        transform.position = new Vector3(
+                            homePosition.x,
+                            homePosition.y,
+                            transform.position.z);
+                        rb.position = homePosition;
+                    }
+
+                    rb.simulated = true;
+                    rb.WakeUp();
+                    Physics2D.SyncTransforms();
+                }
+            }
+
+            foreach (Collider2D droneCollider in
+                     GetComponentsInChildren<Collider2D>(true))
+            {
+                droneCollider.enabled = !stored;
+            }
+
+            animationView?.SetVisible(!stored);
+
+            if (!stored)
+                animationView?.SetFlying();
+        }
+
         private void OnDead()
         {
             if (dead)
@@ -137,6 +184,7 @@ namespace Drones
 
         protected virtual void OnDestroy()
         {
+            storedAtHome = false;
             SetHomeProtection(false);
 
             if (healthController != null)

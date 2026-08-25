@@ -1,4 +1,5 @@
 using System;
+using Balance;
 using UnityEngine;
 
 namespace Arena.Cell
@@ -23,20 +24,26 @@ namespace Arena.Cell
 
         public static int GetDensity(this ResourceType type)
         {
+            MiningBalance mining = GameBalanceConfig.Current.Mining;
+
             return type switch
             {
-                ResourceType.Metal => 5,
-                ResourceType.Echolith => 20,
+                ResourceType.Metal => Mathf.Max(1, mining.metalDensity),
+                ResourceType.Echolith => Mathf.Max(1, mining.echolithDensity),
                 _ => throw Unknown(type)
             };
         }
 
         public static float GetNoiseMultiplier(this ResourceType type)
         {
+            MiningBalance mining = GameBalanceConfig.Current.Mining;
+
             return type switch
             {
-                ResourceType.Metal => 1f,
-                ResourceType.Echolith => 3f,
+                ResourceType.Metal =>
+                    Mathf.Max(0f, mining.metalNoiseMultiplier),
+                ResourceType.Echolith =>
+                    Mathf.Max(0f, mining.echolithNoiseMultiplier),
                 _ => throw Unknown(type)
             };
         }

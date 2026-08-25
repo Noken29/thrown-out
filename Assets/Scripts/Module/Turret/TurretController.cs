@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Balance;
 using Core.Ammo;
 using Core.Health;
 using Core.Projectile;
@@ -21,9 +22,6 @@ namespace Module.Turret
         [SerializeField]
         private AmmoType ammoType = AmmoType.CannonShell;
 
-        [SerializeField, Min(1)]
-        private int ammoPerProjectile = 1;
-
         [SerializeField]
         private GameObject projectilePrefab;
 
@@ -33,21 +31,52 @@ namespace Module.Turret
         [SerializeField]
         private List<Transform> projectileSpawnPoints = new();
 
+        [Header("Presentation")]
+        [SerializeField]
+        private SpriteRenderer turretRenderer;
+
+        [SerializeField]
+        private List<Sprite> fireAnimationFrames = new();
+
+        private float timeUntilNextShot;
+        private float fireAnimationElapsed;
+        private float fireAnimationFrameDuration;
+        private bool fireAnimationPlaying;
+
         private void Awake()
         {
             if (ammoStorage == null)
                 ammoStorage = GetComponentInParent<AmmoStorage>();
 
+            if (turretRenderer == null)
+                turretRenderer = GetComponent<SpriteRenderer>();
+
             if (!ValidateDependencies())
                 enabled = false;
+        }
+
+        private void Start()
+        {
+            ResetFireAnimation();
         }
 
         private void Update()
         {
             RotateTowardsPointer();
+            timeUntilNextShot = Mathf.Max(
+                0f,
+                timeUntilNextShot - Time.deltaTime);
 
-            if (gameInput.FirePressedThisFrame)
-                Fire();
+            UpdateFireAnimation(Time.deltaTime);
+
+            if (gameInput.FireHeld &&
+                timeUntilNextShot <= 0f &&
+                Fire())
+            {
+                timeUntilNextShot = 1f / Mathf.Max(
+                    0.1f,
+                    GameBalanceConfig.Current.Combat.turretVolleysPerSecond);
+            }
         }
 
         private void RotateTowardsPointer()
@@ -62,23 +91,75 @@ namespace Module.Turret
             transform.rotation = Quaternion.Euler(0f, 0f, angle - 90f);
         }
 
-        private void Fire()
+        private bool Fire()
         {
             int projectileCount = GetValidSpawnPointCount();
 
             if (projectileCount == 0)
-                return;
+                return false;
 
-            int requiredAmmo = projectileCount * ammoPerProjectile;
+            int requiredAmmo = projectileCount * Mathf.Max(
+                1,
+                GameBalanceConfig.Current.Combat.ammoPerProjectile);
 
             if (!ammoStorage.TryConsume(ammoType, requiredAmmo))
-                return;
+                return false;
 
             foreach (Transform spawnPoint in projectileSpawnPoints)
             {
                 if (spawnPoint != null)
                     SpawnProjectile(spawnPoint);
             }
+
+            PlayFireAnimation();
+
+            return true;
+        }
+
+        private void PlayFireAnimation()
+        {
+            if (turretRenderer == null || fireAnimationFrames.Count == 0)
+                return;
+
+            float volleysPerSecond = Mathf.Max(
+                0.1f,
+                GameBalanceConfig.Current.Combat.turretVolleysPerSecond);
+
+            fireAnimationFrameDuration =
+                1f / volleysPerSecond / fireAnimationFrames.Count;
+            fireAnimationElapsed = 0f;
+            fireAnimationPlaying = true;
+            turretRenderer.sprite = fireAnimationFrames[0];
+        }
+
+        private void UpdateFireAnimation(float deltaTime)
+        {
+            if (!fireAnimationPlaying || turretRenderer == null)
+                return;
+
+            fireAnimationElapsed += deltaTime;
+            int frameIndex = Mathf.FloorToInt(
+                fireAnimationElapsed /
+                Mathf.Max(0.001f, fireAnimationFrameDuration));
+
+            if (frameIndex >= fireAnimationFrames.Count)
+            {
+                ResetFireAnimation();
+                return;
+            }
+
+            turretRenderer.sprite = fireAnimationFrames[frameIndex];
+        }
+
+        private void ResetFireAnimation()
+        {
+            fireAnimationPlaying = false;
+            fireAnimationElapsed = 0f;
+
+            if (turretRenderer == null || fireAnimationFrames.Count == 0)
+                return;
+
+            turretRenderer.sprite = fireAnimationFrames[0];
         }
 
         private void SpawnProjectile(Transform spawnPoint)

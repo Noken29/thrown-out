@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using Arena;
 using Arena.Cell;
+using Balance;
 using Core;
 using UnityEngine;
 
@@ -23,10 +24,6 @@ namespace Drones
         [SerializeField]
         private Transform droneContainer;
 
-        [Header("Module capacity")]
-        [SerializeField, Min(1)]
-        private int maximumActiveDrones = 10;
-
         [Header("Mining orders")]
         [SerializeField]
         private ResourceType selectedMiningResource = ResourceType.Metal;
@@ -38,12 +35,16 @@ namespace Drones
         private readonly HashSet<DroneAgent> activeDrones = new();
         private readonly Queue<DroneBlueprint> pendingOrders = new();
         private readonly Dictionary<DroneType, DroneBlueprint> blueprintByType = new();
+        private readonly Dictionary<ResourceType, int> transactionCosts = new();
 
         private DroneBlueprint currentProduction;
         private float productionElapsed;
+        private bool miningDronesRecalled;
 
         public int ActiveDroneCount => activeDrones.Count;
-        public int MaximumActiveDrones => maximumActiveDrones;
+        public int MaximumActiveDrones => Mathf.Max(
+            1,
+            GameBalanceConfig.Current.Economy.maximumActiveDrones);
         public int PendingOrderCount =>
             pendingOrders.Count + (currentProduction != null ? 1 : 0);
         public int ReservedDroneCount => ActiveDroneCount + PendingOrderCount;
@@ -52,8 +53,10 @@ namespace Drones
         public float ProductionProgress01 => currentProduction == null
             ? 0f
             : Mathf.Clamp01(
-                productionElapsed / currentProduction.ProductionDuration);
+                productionElapsed / GetProductionDuration(
+                    currentProduction.Type));
         public ResourceType SelectedMiningResource => selectedMiningResource;
+        public bool MiningDronesRecalled => miningDronesRecalled;
 
         public event Action<int, int> ActiveCountChanged;
         public event Action StateChanged;
@@ -85,19 +88,20 @@ namespace Drones
             productionElapsed += Time.deltaTime;
             StateChanged?.Invoke();
 
-            if (productionElapsed >= currentProduction.ProductionDuration)
+            if (productionElapsed >= GetProductionDuration(
+                    currentProduction.Type))
                 CompleteCurrentProduction();
         }
 
         public bool TryOrder(DroneType type)
         {
-            if (!enabled || ReservedDroneCount >= maximumActiveDrones ||
+            if (!enabled || ReservedDroneCount >= MaximumActiveDrones ||
                 !blueprintByType.TryGetValue(type, out DroneBlueprint blueprint))
             {
                 return false;
             }
 
-            if (!homeStorage.TryRemove(ResourceType.Metal, blueprint.MetalCost))
+            if (!TryPayFor(blueprint))
                 return false;
 
             pendingOrders.Enqueue(blueprint);
@@ -119,19 +123,47 @@ namespace Drones
             StateChanged?.Invoke();
         }
 
+        public void ToggleMiningDroneRecall()
+        {
+            SetMiningDronesRecalled(!miningDronesRecalled);
+        }
+
+        public void SetMiningDronesRecalled(bool recalled)
+        {
+            if (miningDronesRecalled == recalled)
+                return;
+
+            miningDronesRecalled = recalled;
+
+            foreach (DroneAgent drone in activeDrones)
+            {
+                if (drone is MiningDrone miningDrone)
+                    miningDrone.SetRecalled(recalled);
+            }
+
+            StateChanged?.Invoke();
+        }
+
         public int GetMetalCost(DroneType type)
         {
+            return GetResourceCost(type, ResourceType.Metal);
+        }
+
+        public int GetResourceCost(
+            DroneType type,
+            ResourceType resourceType)
+        {
             EnsureBlueprintCache();
-            return blueprintByType.TryGetValue(type, out DroneBlueprint blueprint)
-                ? blueprint.MetalCost
+            return blueprintByType.ContainsKey(type)
+                ? GetConfiguredCost(type, resourceType)
                 : 0;
         }
 
         public float GetProductionDuration(DroneType type)
         {
             EnsureBlueprintCache();
-            return blueprintByType.TryGetValue(type, out DroneBlueprint blueprint)
-                ? blueprint.ProductionDuration
+            return blueprintByType.ContainsKey(type)
+                ? GetConfiguredProductionDuration(type)
                 : 0f;
         }
 
@@ -152,11 +184,7 @@ namespace Drones
             productionElapsed = 0f;
 
             if (!TrySpawn(completedBlueprint))
-            {
-                homeStorage.AddUpTo(
-                    ResourceType.Metal,
-                    completedBlueprint.MetalCost);
-            }
+                Refund(completedBlueprint);
 
             BeginNextProduction();
             StateChanged?.Invoke();
@@ -181,6 +209,9 @@ namespace Drones
                     homeStorage,
                     arena,
                     this));
+
+                if (drone is MiningDrone miningDrone)
+                    miningDrone.SetRecalled(miningDronesRecalled);
             }
             catch (Exception exception)
             {
@@ -197,9 +228,46 @@ namespace Drones
 
             ActiveCountChanged?.Invoke(
                 activeDrones.Count,
-                maximumActiveDrones);
+                MaximumActiveDrones);
             StateChanged?.Invoke();
             return true;
+        }
+
+        private bool TryPayFor(DroneBlueprint blueprint)
+        {
+            BuildTransactionCosts(blueprint);
+            return transactionCosts.Count > 0 &&
+                   homeStorage.TryRemove(transactionCosts);
+        }
+
+        private void Refund(DroneBlueprint blueprint)
+        {
+            BuildTransactionCosts(blueprint);
+
+            foreach (KeyValuePair<ResourceType, int> cost in transactionCosts)
+                homeStorage.AddUpTo(cost.Key, cost.Value);
+        }
+
+        private void BuildTransactionCosts(DroneBlueprint blueprint)
+        {
+            transactionCosts.Clear();
+
+            AddTransactionCost(
+                ResourceType.Metal,
+                GetConfiguredCost(
+                    blueprint.Type,
+                    ResourceType.Metal));
+            AddTransactionCost(
+                ResourceType.Echolith,
+                GetConfiguredCost(
+                    blueprint.Type,
+                    ResourceType.Echolith));
+        }
+
+        private void AddTransactionCost(ResourceType type, int amount)
+        {
+            if (amount > 0)
+                transactionCosts[type] = amount;
         }
 
         private void OnDestroy()
@@ -224,8 +292,38 @@ namespace Drones
 
             ActiveCountChanged?.Invoke(
                 activeDrones.Count,
-                maximumActiveDrones);
+                MaximumActiveDrones);
             StateChanged?.Invoke();
+        }
+
+        private static int GetConfiguredCost(
+            DroneType type,
+            ResourceType resourceType)
+        {
+            EconomyBalance economy = GameBalanceConfig.Current.Economy;
+
+            return (type, resourceType) switch
+            {
+                (DroneType.Mining, ResourceType.Metal) =>
+                    Mathf.Max(0, economy.miningDroneMetalCost),
+                (DroneType.Mining, ResourceType.Echolith) =>
+                    Mathf.Max(0, economy.miningDroneEcholithCost),
+                (DroneType.Explosive, ResourceType.Metal) =>
+                    Mathf.Max(0, economy.explosiveDroneMetalCost),
+                (DroneType.Explosive, ResourceType.Echolith) =>
+                    Mathf.Max(0, economy.explosiveDroneEcholithCost),
+                _ => 0
+            };
+        }
+
+        private static float GetConfiguredProductionDuration(DroneType type)
+        {
+            EconomyBalance economy = GameBalanceConfig.Current.Economy;
+            return Mathf.Max(
+                0.1f,
+                type == DroneType.Mining
+                    ? economy.miningDroneProductionDuration
+                    : economy.explosiveDroneProductionDuration);
         }
 
         private void EnsureBlueprintCache()
@@ -264,17 +362,8 @@ namespace Drones
             [SerializeField]
             private DroneAgent prefab;
 
-            [SerializeField, Min(1)]
-            private int metalCost;
-
-            [SerializeField, Min(0.1f)]
-            private float productionDuration = 2f;
-
             public DroneType Type => type;
             public DroneAgent Prefab => prefab;
-            public int MetalCost => Mathf.Max(1, metalCost);
-            public float ProductionDuration =>
-                Mathf.Max(0.1f, productionDuration);
         }
     }
 }

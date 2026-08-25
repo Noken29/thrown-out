@@ -141,8 +141,8 @@ TextureImporter:
         y: 192
         width: 64
         height: 64
-      alignment: 0
-      pivot: {x: 0.5, y: 0.5}
+      alignment: 9
+      pivot: {x: 0.5, y: 0.4915254}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -273,8 +273,8 @@ TextureImporter:
         y: 195
         width: 10
         height: 27
-      alignment: 9
-      pivot: {x: 0.5, y: 0.17}
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -291,12 +291,12 @@ TextureImporter:
       name: MoblieBase_7
       rect:
         serializedVersion: 2
-        x: 0
-        y: 162
-        width: 15
-        height: 13
-      alignment: 0
-      pivot: {x: 0.5, y: 0.5}
+        x: 99
+        y: 195
+        width: 10
+        height: 27
+      alignment: 9
+      pivot: {x: 0.5, y: 0.1851852}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -313,12 +313,12 @@ TextureImporter:
       name: MoblieBase_8
       rect:
         serializedVersion: 2
-        x: 16
-        y: 162
-        width: 15
-        height: 13
-      alignment: 0
-      pivot: {x: 0.5, y: 0.5}
+        x: 115
+        y: 194
+        width: 10
+        height: 25
+      alignment: 9
+      pivot: {x: 0.5, y: 0.19999999}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -335,12 +335,12 @@ TextureImporter:
       name: MoblieBase_9
       rect:
         serializedVersion: 2
-        x: 32
-        y: 162
-        width: 15
-        height: 13
-      alignment: 0
-      pivot: {x: 0.5, y: 0.5}
+        x: 131
+        y: 194
+        width: 10
+        height: 26
+      alignment: 9
+      pivot: {x: 0.5, y: 0.1923077}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -357,6 +357,94 @@ TextureImporter:
       name: MoblieBase_10
       rect:
         serializedVersion: 2
+        x: 147
+        y: 195
+        width: 10
+        height: 27
+      alignment: 9
+      pivot: {x: 0.5, y: 0.1851852}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 6a22b325b497e964da7510f410fb536c
+      internalID: -514519203
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: MoblieBase_11
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 162
+        width: 15
+        height: 13
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 8ac6c27563dff7c4fb80167108064c12
+      internalID: -1501867707
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: MoblieBase_12
+      rect:
+        serializedVersion: 2
+        x: 16
+        y: 162
+        width: 15
+        height: 13
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: a49ea16bc33d4da489ee2868d6bc041b
+      internalID: -1280868085
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: MoblieBase_13
+      rect:
+        serializedVersion: 2
+        x: 32
+        y: 162
+        width: 15
+        height: 13
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 9717e9078fb7af842a2d2647dd40d1a4
+      internalID: -1094412926
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: MoblieBase_14
+      rect:
+        serializedVersion: 2
         x: 48
         y: 162
         width: 15
@@ -369,8 +457,52 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: 0
       bones: []
-      spriteID: 6a22b325b497e964da7510f410fb536c
-      internalID: -514519203
+      spriteID: 6059e148bef749e41bf3da22f89a2f2b
+      internalID: -1326930273
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: MoblieBase_15
+      rect:
+        serializedVersion: 2
+        x: 2
+        y: 146
+        width: 12
+        height: 12
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: d90dd7a9e62bb2642b4336a077fc8992
+      internalID: 1629218226
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: MoblieBase_16
+      rect:
+        serializedVersion: 2
+        x: 18
+        y: 146
+        width: 12
+        height: 12
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: d9b23a6a2a5558b4d97440207d7ea353
+      internalID: 1920675789
       vertices: []
       indices: 
       edges: []
@@ -394,6 +526,12 @@ TextureImporter:
       MoblieBase_0: -1877065403238587490
       MoblieBase_1: 5736645708766112650
       MoblieBase_10: -514519203
+      MoblieBase_11: -1501867707
+      MoblieBase_12: -1280868085
+      MoblieBase_13: -1094412926
+      MoblieBase_14: -1326930273
+      MoblieBase_15: 1629218226
+      MoblieBase_16: 1920675789
       MoblieBase_2: -4730012398636859086
       MoblieBase_3: 1261209219674403538
       MoblieBase_4: 5129965814899611063

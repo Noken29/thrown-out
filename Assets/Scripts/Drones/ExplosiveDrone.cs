@@ -1,3 +1,4 @@
+using Balance;
 using Core.Health;
 using UnityEngine;
 
@@ -6,9 +7,6 @@ namespace Drones
     [DisallowMultipleComponent]
     public sealed class ExplosiveDrone : DroneAgent
     {
-        [SerializeField, Min(1)]
-        private int damage = 4;
-
         [SerializeField, Min(0.1f)]
         private float detectionRadius = 14f;
 
@@ -54,7 +52,7 @@ namespace Drones
                 currentTarget == null ||
                 !currentTarget.IsAvailable)
             {
-                currentTarget = CombatTarget.FindClosest(
+                currentTarget = CombatTarget.FindHighestHealth(
                     Team.Enemy,
                     Position,
                     detectionRadius);
@@ -102,7 +100,8 @@ namespace Drones
                 return;
 
             detonated = true;
-            targetHealth.ApplyDamage(damage);
+            targetHealth.ApplyDamage(
+                GameBalanceConfig.Current.Combat.explosiveDroneDamage);
             Health.Kill();
         }
     }

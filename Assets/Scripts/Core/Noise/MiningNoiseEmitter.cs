@@ -1,4 +1,5 @@
 using Arena.Cell;
+using Balance;
 using UnityEngine;
 
 namespace Core.Noise
@@ -11,9 +12,6 @@ namespace Core.Noise
 
         [SerializeField]
         private NoiseSource noiseSource;
-
-        [SerializeField, Min(0f)]
-        private float noisePerMiningPower = 0.15f;
 
         private void Awake()
         {
@@ -53,7 +51,9 @@ namespace Core.Noise
             }
 
             float resourceMultiplier = miningController.CurrentResourceType?.GetNoiseMultiplier() ?? 1f;
-            float noise = miningController.MiningPower * noisePerMiningPower * resourceMultiplier;
+            float noise = miningController.MiningPower *
+                          GameBalanceConfig.Current.Mining.noisePerMiningPower *
+                          resourceMultiplier;
             noiseSource.SetActivityNoise(noise);
         }
     }

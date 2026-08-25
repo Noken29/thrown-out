@@ -1,3 +1,4 @@
+using Balance;
 using Core.Health;
 using UnityEngine;
 
@@ -6,15 +7,6 @@ namespace Core.Projectile
     [RequireComponent(typeof(Rigidbody2D))]
     public sealed class CannonShell : MonoBehaviour, IProjectile
     {
-        [SerializeField, Min(0f)]
-        private float speed = 12f;
-
-        [SerializeField, Min(0.1f)]
-        private float lifetime = 4f;
-        
-        [SerializeField, Min(1)]
-        private int damage = 1;
-        
         private Rigidbody2D rb;
         
         public Team ProducerTeam { get; set; }
@@ -39,9 +31,10 @@ namespace Core.Projectile
             // The shell sprite points up, so its local Y axis faces the target.
             float angle = Mathf.Atan2(direction.y, direction.x) * Mathf.Rad2Deg - 90f;
             transform.rotation = Quaternion.Euler(0f, 0f, angle);
-            rb.linearVelocity = direction * speed;
+            CombatBalance combat = GameBalanceConfig.Current.Combat;
+            rb.linearVelocity = direction * combat.cannonShellSpeed;
 
-            Destroy(gameObject, lifetime);
+            Destroy(gameObject, combat.cannonShellLifetime);
         }
         
         private void OnTriggerEnter2D(Collider2D other)
@@ -55,7 +48,8 @@ namespace Core.Projectile
             if (ProducerTeam == otherHealthController.Team)
                 return;
 
-            otherHealthController.ApplyDamage(damage);
+            otherHealthController.ApplyDamage(
+                GameBalanceConfig.Current.Combat.cannonShellDamage);
             Destroy(gameObject);
         }
     }

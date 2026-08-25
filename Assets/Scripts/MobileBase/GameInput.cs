@@ -11,8 +11,7 @@ namespace MobileBase
         public Vector2 MovingDirection { get; private set; }
         public Vector2 MouseWorldPosition { get; private set; }
         
-        public bool IsMining { get; private set; }
-        public bool FirePressedThisFrame { get; private set; }
+        public bool FireHeld { get; private set; }
 
         private void Awake()
         {
@@ -38,10 +37,9 @@ namespace MobileBase
 
             // Tank controls need full throttle and steering at the same time.
             MovingDirection = keyboardInput;
-            IsMining = keyboard != null && keyboard.fKey.isPressed;
 
             Mouse mouse = Mouse.current;
-            FirePressedThisFrame = mouse != null && mouse.leftButton.wasPressedThisFrame;
+            FireHeld = mouse != null && mouse.leftButton.isPressed;
 
             if (mouse == null || worldCamera == null)
                 return;

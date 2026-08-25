@@ -13,8 +13,14 @@ namespace UI
         [SerializeField]
         private TMP_Text storageText;
 
+        [SerializeField]
+        private GameSessionController gameSession;
+
         private void Awake()
         {
+            if (gameSession == null)
+                gameSession = GetComponentInParent<GameSessionController>();
+
             if (storageText == null)
                 storageText = CreateStorageText();
         }
@@ -56,12 +62,15 @@ namespace UI
             int metal = resourceStorage.GetAmount(ResourceType.Metal);
             int metalCapacity = resourceStorage.GetCapacity(ResourceType.Metal);
             int echolith = resourceStorage.GetAmount(ResourceType.Echolith);
-            int echolithCapacity = resourceStorage.GetCapacity(ResourceType.Echolith);
+            int echolithQuota = gameSession != null
+                ? gameSession.EcholithQuota
+                : resourceStorage.GetCapacity(ResourceType.Echolith);
 
             storageText.text =
                 "<color=#68E0CE><b>RESOURCES</b></color>\n" +
                 $"<color=#FF9A3D>METAL</color>      {metal,3} / {metalCapacity}\n" +
-                $"<color=#86E6D5>ECHOLITH</color>   {echolith,3} / {echolithCapacity}";
+                $"<color=#86E6D5>ECHOLITH QUOTA</color>   " +
+                $"{echolith,3} / {echolithQuota}";
         }
 
         private TMP_Text CreateStorageText()

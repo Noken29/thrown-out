@@ -1,4 +1,5 @@
 using Arena.Cell;
+using Balance;
 using UnityEngine;
 
 namespace Core
@@ -6,9 +7,6 @@ namespace Core
     [DisallowMultipleComponent]
     public sealed class MiningController : MonoBehaviour
     {
-        [SerializeField, Min(0f)]
-        private float miningPower = 20f;
-
         [SerializeField]
         private ResourceStorage outputStorage;
 
@@ -20,7 +18,9 @@ namespace Core
         private bool miningRequested;
 
         public bool IsMining { get; private set; }
-        public float MiningPower => miningPower;
+        public float MiningPower => Mathf.Max(
+            0f,
+            GameBalanceConfig.Current.Mining.baseMiningPower);
         public ResourceType? CurrentResourceType => currentTarget?.Type;
 
         public event System.Action<bool> MiningStateChanged;
@@ -66,7 +66,7 @@ namespace Core
             SetMiningState(true);
 
             float density = Mathf.Max(1f, target.Type.GetDensity());
-            float effectiveSpeed = miningPower / density;
+            float effectiveSpeed = MiningPower / density;
             miningProgress += effectiveSpeed * Time.deltaTime;
 
             int completedUnits = Mathf.FloorToInt(miningProgress);

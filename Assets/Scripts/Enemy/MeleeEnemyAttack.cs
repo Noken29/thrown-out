@@ -1,3 +1,4 @@
+using Balance;
 using Core.Health;
 using UnityEngine;
 
@@ -6,17 +7,10 @@ namespace Enemies
     [DisallowMultipleComponent]
     public sealed class MeleeEnemyAttack : EnemyAttackBehaviour
     {
-        [SerializeField, Min(1)]
-        private int damage = 1;
-
-        [SerializeField, Min(0.1f)]
-        private float range = 0.9f;
-
-        [SerializeField, Min(0.05f)]
-        private float interval = 0.6f;
-
         private float timeUntilHit;
         private bool attackInProgress;
+
+        private CombatBalance Combat => GameBalanceConfig.Current.Combat;
 
         public override bool CanAttack(
             Vector2 attackerPosition,
@@ -29,7 +23,8 @@ namespace Enemies
                 return false;
 
             Vector2 offset = (Vector2)target.position - attackerPosition;
-            return offset.sqrMagnitude <= range * range;
+            float configuredRange = Mathf.Max(0.1f, Combat.biterAttackRange);
+            return offset.sqrMagnitude <= configuredRange * configuredRange;
         }
 
         public override void TickAttack(
@@ -40,7 +35,7 @@ namespace Enemies
             if (!attackInProgress)
             {
                 attackInProgress = true;
-                timeUntilHit = interval;
+                timeUntilHit = 0f;
             }
 
             timeUntilHit -= deltaTime;
@@ -51,9 +46,12 @@ namespace Enemies
             HealthController targetHealth = ResolveHealth(target);
 
             if (CanDamage(attackerHealth, targetHealth))
-                targetHealth.ApplyDamage(damage);
+                targetHealth.ApplyDamage(
+                    Mathf.Max(1, Combat.biterDamage));
 
-            timeUntilHit += interval;
+            timeUntilHit = Mathf.Max(
+                0.05f,
+                Combat.biterAttackInterval);
         }
 
         public override void CancelAttack()
@@ -62,11 +60,5 @@ namespace Enemies
             timeUntilHit = 0f;
         }
 
-        private void OnValidate()
-        {
-            damage = Mathf.Max(1, damage);
-            range = Mathf.Max(0.1f, range);
-            interval = Mathf.Max(0.05f, interval);
-        }
     }
 }

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Arena.Cell;
+using Balance;
 using UnityEngine;
 
 namespace Core
@@ -71,8 +72,32 @@ namespace Core
                         this);
                 }
 
-                capacities[slot.Type] = slot.Capacity;
-                amounts[slot.Type] = slot.InitialAmount;
+                EconomyBalance economy = GameBalanceConfig.Current.Economy;
+                int capacity = slot.Type switch
+                {
+                    ResourceType.Metal => Mathf.Max(
+                        0,
+                        economy.metalStorageCapacity),
+                    ResourceType.Echolith => Mathf.Max(
+                        0,
+                        economy.echolithStorageCapacity),
+                    _ => slot.Capacity
+                };
+                int initialAmount = slot.Type switch
+                {
+                    ResourceType.Metal => Mathf.Clamp(
+                        economy.initialMetal,
+                        0,
+                        capacity),
+                    ResourceType.Echolith => Mathf.Clamp(
+                        economy.initialEcholith,
+                        0,
+                        capacity),
+                    _ => slot.InitialAmount
+                };
+
+                capacities[slot.Type] = capacity;
+                amounts[slot.Type] = initialAmount;
             }
 
             initialized = true;

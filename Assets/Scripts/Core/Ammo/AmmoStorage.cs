@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Balance;
 using UnityEngine;
 
 namespace Core.Ammo
@@ -65,8 +66,20 @@ namespace Core.Ammo
                         this);
                 }
 
-                capacities[slot.Type] = slot.Capacity;
-                amounts[slot.Type] = slot.InitialAmount;
+                int capacity = slot.Type == AmmoType.CannonShell
+                    ? Mathf.Max(
+                        0,
+                        GameBalanceConfig.Current.Economy.shellCapacity)
+                    : slot.Capacity;
+                int initialAmount = slot.Type == AmmoType.CannonShell
+                    ? Mathf.Clamp(
+                        GameBalanceConfig.Current.Economy.initialShells,
+                        0,
+                        capacity)
+                    : slot.InitialAmount;
+
+                capacities[slot.Type] = capacity;
+                amounts[slot.Type] = initialAmount;
             }
 
             initialized = true;

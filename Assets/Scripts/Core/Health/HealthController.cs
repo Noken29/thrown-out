@@ -1,16 +1,30 @@
 using System;
 using System.Collections.Generic;
+using Balance;
 using UnityEngine;
 using UnityEngine.Serialization;
 
 namespace Core.Health
 {
+    public enum HealthBalanceRole
+    {
+        Custom = 0,
+        MobileBase = 1,
+        Biter = 2,
+        ExplosiveEnemy = 3,
+        MiningDrone = 4,
+        ExplosiveDrone = 5
+    }
+
     [DisallowMultipleComponent]
     public sealed class HealthController : MonoBehaviour
     {
         [FormerlySerializedAs("initialHealthAmount")]
         [SerializeField, Min(1)]
         private int maxHealth = 100;
+
+        [SerializeField]
+        private HealthBalanceRole balanceRole;
 
         [SerializeField]
         private Team team;
@@ -33,8 +47,24 @@ namespace Core.Health
 
         private void Awake()
         {
+            maxHealth = ResolveMaxHealth();
             currentHealth = maxHealth;
             initialized = true;
+        }
+
+        private int ResolveMaxHealth()
+        {
+            CombatBalance combat = GameBalanceConfig.Current.Combat;
+
+            return balanceRole switch
+            {
+                HealthBalanceRole.MobileBase => combat.baseMaxHealth,
+                HealthBalanceRole.Biter => combat.biterMaxHealth,
+                HealthBalanceRole.ExplosiveEnemy => combat.explosiveMaxHealth,
+                HealthBalanceRole.MiningDrone => combat.miningDroneMaxHealth,
+                HealthBalanceRole.ExplosiveDrone => combat.explosiveDroneMaxHealth,
+                _ => maxHealth
+            };
         }
 
         private void OnValidate()

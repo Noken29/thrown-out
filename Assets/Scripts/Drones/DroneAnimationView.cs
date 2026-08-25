@@ -43,6 +43,24 @@ namespace Drones
 
         public void SetWorking() => EnterState(DroneVisualState.Working);
 
+        public void SetVisible(bool visible)
+        {
+            if (visualRoot == null)
+                return;
+
+            if (visualRoot != transform)
+            {
+                visualRoot.gameObject.SetActive(visible);
+                return;
+            }
+
+            foreach (Renderer visualRenderer in
+                     visualRoot.GetComponentsInChildren<Renderer>(true))
+            {
+                visualRenderer.enabled = visible;
+            }
+        }
+
         public void SetDead()
         {
             currentState = DroneVisualState.Dead;

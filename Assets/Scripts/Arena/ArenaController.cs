@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using Arena.Cell;
 using Arena.Generation;
 using Arena.Visuals;
+using Balance;
 using UnityEngine;
 using UnityEngine.Serialization;
 using UnityEngine.Tilemaps;
@@ -70,7 +71,10 @@ namespace Arena
 
         private readonly CellMap<ResourceCell> resourceMap = new();
         private readonly List<Vector3Int> edgeCells = new();
-        private readonly Dictionary<int, UnityEngine.Object> veinReservations = new();
+        private readonly Dictionary<int, HashSet<UnityEngine.Object>>
+            veinReservations = new();
+        private readonly Dictionary<Vector3Int, UnityEngine.Object>
+            resourceCellReservations = new();
 
         private void Awake()
         {
@@ -104,6 +108,7 @@ namespace Arena
                 cell.Depleted -= OnResourceDepleted;
 
             veinReservations.Clear();
+            resourceCellReservations.Clear();
         }
 
         private void OnValidate()
@@ -225,16 +230,9 @@ namespace Arena
                 if (candidate.IsDepleted || candidate.Type != type)
                     continue;
 
-                if (veinReservations.TryGetValue(
-                        candidate.VeinId,
-                        out UnityEngine.Object existingOwner))
-                {
-                    if (existingOwner != null && existingOwner != owner)
-                        continue;
-
-                    if (existingOwner == null)
-                        veinReservations.Remove(candidate.VeinId);
-                }
+                if (!IsCellAvailable(candidate.Position, owner) ||
+                    !HasAvailableVeinSlot(candidate.VeinId, owner))
+                    continue;
 
                 Vector3 candidatePosition =
                     resources.GetCellCenterWorld(candidate.Position);
@@ -254,21 +252,27 @@ namespace Arena
             if (resourceCell == null)
                 return false;
 
-            veinReservations[resourceCell.VeinId] = owner;
+            ReserveVeinSlot(resourceCell.VeinId, owner);
+            ReserveResourceCell(resourceCell.Position, owner);
             return true;
         }
 
         public bool TryFindClosestResourceInVein(
             int veinId,
             Vector3 worldPosition,
+            UnityEngine.Object owner,
             out ResourceCell resourceCell)
         {
+            if (owner == null)
+                throw new ArgumentNullException(nameof(owner));
+
             float closestDistanceSquared = float.MaxValue;
             resourceCell = null;
 
             foreach (ResourceCell candidate in resourceMap.Values)
             {
-                if (candidate.IsDepleted || candidate.VeinId != veinId)
+                if (candidate.IsDepleted || candidate.VeinId != veinId ||
+                    !IsCellAvailable(candidate.Position, owner))
                     continue;
 
                 Vector3 candidatePosition =
@@ -283,22 +287,141 @@ namespace Arena
                 resourceCell = candidate;
             }
 
-            return resourceCell != null;
+            if (resourceCell == null)
+                return false;
+
+            ReserveResourceCell(resourceCell.Position, owner);
+            return true;
         }
 
         public void ReleaseVeinReservation(
             int veinId,
             UnityEngine.Object owner)
         {
-            if (!veinReservations.TryGetValue(
-                    veinId,
-                    out UnityEngine.Object existingOwner) ||
-                existingOwner != owner)
-            {
+            if (owner == null)
                 return;
+
+            if (veinReservations.TryGetValue(
+                    veinId,
+                    out HashSet<UnityEngine.Object> owners))
+            {
+                owners.Remove(owner);
+
+                if (owners.Count == 0)
+                    veinReservations.Remove(veinId);
             }
 
-            veinReservations.Remove(veinId);
+            ReleaseResourceCells(owner);
+        }
+
+        private bool HasAvailableVeinSlot(
+            int veinId,
+            UnityEngine.Object owner)
+        {
+            if (!veinReservations.TryGetValue(
+                    veinId,
+                    out HashSet<UnityEngine.Object> owners))
+            {
+                return true;
+            }
+
+            owners.RemoveWhere(candidate => candidate == null);
+
+            if (owners.Count == 0)
+            {
+                veinReservations.Remove(veinId);
+                return true;
+            }
+
+            return owners.Contains(owner) ||
+                   owners.Count < GetVeinDroneCapacity(veinId);
+        }
+
+        private int GetVeinDroneCapacity(int veinId)
+        {
+            int activeCellCount = 0;
+            int remainingResourceAmount = 0;
+
+            foreach (ResourceCell cell in resourceMap.Values)
+            {
+                if (cell.IsDepleted || cell.VeinId != veinId)
+                    continue;
+
+                activeCellCount++;
+                remainingResourceAmount += cell.RemainingAmount;
+            }
+
+            MiningBalance mining = GameBalanceConfig.Current.Mining;
+            int capacityByAmount = Mathf.CeilToInt(
+                remainingResourceAmount /
+                (float)Mathf.Max(1, mining.resourceAmountPerDroneSlot));
+
+            // Every drone still reserves a separate resource cell. This allows
+            // several drones to work one rich echolith vein without stacking
+            // multiple drones on exactly the same tile.
+            int capacity = Mathf.Min(activeCellCount, capacityByAmount);
+            return Mathf.Clamp(
+                capacity,
+                1,
+                Mathf.Max(1, mining.maximumDronesPerVein));
+        }
+
+        private bool IsCellAvailable(
+            Vector3Int position,
+            UnityEngine.Object owner)
+        {
+            if (!resourceCellReservations.TryGetValue(
+                    position,
+                    out UnityEngine.Object existingOwner))
+            {
+                return true;
+            }
+
+            if (existingOwner == null)
+            {
+                resourceCellReservations.Remove(position);
+                return true;
+            }
+
+            return existingOwner == owner;
+        }
+
+        private void ReserveVeinSlot(
+            int veinId,
+            UnityEngine.Object owner)
+        {
+            if (!veinReservations.TryGetValue(
+                    veinId,
+                    out HashSet<UnityEngine.Object> owners))
+            {
+                owners = new HashSet<UnityEngine.Object>();
+                veinReservations.Add(veinId, owners);
+            }
+
+            owners.Add(owner);
+        }
+
+        private void ReserveResourceCell(
+            Vector3Int position,
+            UnityEngine.Object owner)
+        {
+            ReleaseResourceCells(owner);
+            resourceCellReservations[position] = owner;
+        }
+
+        private void ReleaseResourceCells(UnityEngine.Object owner)
+        {
+            var positionsToRelease = new List<Vector3Int>();
+
+            foreach (KeyValuePair<Vector3Int, UnityEngine.Object> reservation in
+                     resourceCellReservations)
+            {
+                if (reservation.Value == null || reservation.Value == owner)
+                    positionsToRelease.Add(reservation.Key);
+            }
+
+            foreach (Vector3Int position in positionsToRelease)
+                resourceCellReservations.Remove(position);
         }
 
         public Vector3 GetRandomEdgeWorldPosition()
@@ -311,6 +434,47 @@ namespace Arena
 
             int index = UnityEngine.Random.Range(0, edgeCells.Count);
             return terrain.GetCellCenterWorld(edgeCells[index]);
+        }
+
+        public Vector3 GetRandomEdgeWorldPosition(
+            Vector2 direction,
+            float halfArcDegrees)
+        {
+            if (edgeCells.Count == 0)
+            {
+                Debug.LogError("Arena has no generated edge cells.", this);
+                return transform.position;
+            }
+
+            if (direction.sqrMagnitude <= Mathf.Epsilon)
+                return GetRandomEdgeWorldPosition();
+
+            direction.Normalize();
+            float clampedHalfArc = Mathf.Clamp(halfArcDegrees, 0f, 180f);
+            float minimumDot = Mathf.Cos(clampedHalfArc * Mathf.Deg2Rad);
+            Vector3Int selectedCell = default;
+            int matchingCellCount = 0;
+
+            // Reservoir sampling avoids creating a temporary list every wave.
+            foreach (Vector3Int edgeCell in edgeCells)
+            {
+                Vector2 edgeDirection = new Vector2(edgeCell.x, edgeCell.y);
+
+                if (edgeDirection.sqrMagnitude <= Mathf.Epsilon ||
+                    Vector2.Dot(edgeDirection.normalized, direction) < minimumDot)
+                {
+                    continue;
+                }
+
+                matchingCellCount++;
+
+                if (UnityEngine.Random.Range(0, matchingCellCount) == 0)
+                    selectedCell = edgeCell;
+            }
+
+            return matchingCellCount > 0
+                ? terrain.GetCellCenterWorld(selectedCell)
+                : GetRandomEdgeWorldPosition();
         }
 
         private void Generate()
@@ -366,6 +530,7 @@ namespace Arena
             resourceCell.Depleted -= OnResourceDepleted;
             resourceMap.Remove(resourceCell);
             resourcePresenter.Remove(resourceCell);
+            resourceCellReservations.Remove(resourceCell.Position);
 
             foreach (ResourceCell remainingCell in resourceMap.Values)
             {

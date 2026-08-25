@@ -1,3 +1,4 @@
+using MobileBase;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -9,10 +10,19 @@ namespace Drones
         [SerializeField]
         private DroneBay droneBay;
 
+        [SerializeField]
+        private BaseRepairController repairController;
+
         private void Awake()
         {
             if (droneBay == null)
                 droneBay = GetComponent<DroneBay>();
+
+            if (repairController == null)
+                repairController = GetComponent<BaseRepairController>();
+
+            if (repairController == null)
+                repairController = gameObject.AddComponent<BaseRepairController>();
 
             if (droneBay == null)
             {
@@ -38,6 +48,12 @@ namespace Drones
 
             if (keyboard.digit3Key.wasPressedThisFrame)
                 droneBay.CycleMiningResource();
+
+            if (keyboard.digit4Key.wasPressedThisFrame)
+                droneBay.ToggleMiningDroneRecall();
+
+            if (keyboard.digit5Key.wasPressedThisFrame)
+                repairController.TryRepair();
         }
     }
 }

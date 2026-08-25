@@ -1,0 +1,91 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b1000000000000000000000000000002, type: 3}
+  m_Name: GameBalance
+  m_EditorClassIdentifier: Assembly-CSharp::Balance.GameBalanceConfig
+  combat:
+    baseMaxHealth: 100
+    cannonShellDamage: 3
+    cannonShellSpeed: 12
+    cannonShellLifetime: 5
+    turretVolleysPerSecond: 5
+    ammoPerProjectile: 1
+    biterMaxHealth: 9
+    biterMoveSpeed: 6
+    biterDamage: 2
+    biterAttackInterval: 0.75
+    biterAttackRange: 1.5
+    explosiveMaxHealth: 6
+    explosiveMoveSpeed: 7
+    explosiveContactDamage: 5
+    miningDroneMaxHealth: 6
+    explosiveDroneMaxHealth: 1
+    explosiveDroneDamage: 18
+  economy:
+    metalStorageCapacity: 300
+    initialMetal: 0
+    echolithStorageCapacity: 150
+    initialEcholith: 0
+    shellCapacity: 40
+    initialShells: 40
+    shellMetalCost: 1
+    shellsPerCraft: 1
+    shellCraftDuration: 0.25
+    shellTargetStock: 40
+    maximumActiveDrones: 12
+    miningDroneMetalCost: 30
+    miningDroneEcholithCost: 4
+    miningDroneProductionDuration: 3
+    explosiveDroneMetalCost: 4
+    explosiveDroneEcholithCost: 1
+    explosiveDroneProductionDuration: 1.5
+    baseRepairMetalCost: 30
+    baseRepairEcholithCost: 5
+    baseRepairHealthAmount: 10
+  mining:
+    baseMiningPower: 30
+    droneMiningSpeedDivisor: 3
+    droneCargoCapacity: 10
+    metalDensity: 5
+    echolithDensity: 25
+    metalNoiseMultiplier: 1
+    echolithNoiseMultiplier: 3
+    noisePerMiningPower: 0.15
+    resourceAmountPerDroneSlot: 8
+    maximumDronesPerVein: 4
+  waves:
+    initialWaveDelay: 20
+    maximumWaveInterval: 22
+    minimumWaveInterval: 11
+    minimumWaveBudget: 8
+    maximumWaveBudget: 75
+    minimumEnemiesPerWave: 6
+    maximumEnemiesPerWave: 28
+    spawnArcHalfAngle: 10
+    spawnSpacing: 0.45
+    flankDelay: 1.5
+    reinforcementDelay: 4
+    biterCost: 1
+    biterWeight: 100
+    biterMinimumThreat: 0
+    explosiveCost: 6
+    explosiveWeight: 18
+    explosiveMinimumThreat: 12
+  threat:
+    initialTimeThreat: 0
+    timeThreatPerSecond: 0.1
+    noiseThreatMultiplier: 1
+    noiseRiseSpeed: 5
+    noiseFallSpeed: 12
+    maximumThreat: 100
+  objective:
+    echolithQuota: 150

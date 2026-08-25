@@ -1,3 +1,4 @@
+using Balance;
 using UnityEngine;
 
 namespace Core.Noise
@@ -5,28 +6,17 @@ namespace Core.Noise
     [DisallowMultipleComponent]
     public sealed class ThreatDirector : MonoBehaviour
     {
-        [SerializeField, Min(0f)]
-        private float initialTimeThreat;
-
-        [SerializeField, Min(0f)]
-        private float timeThreatPerSecond = 0.01f;
-
-        [SerializeField, Min(0f)]
-        private float noiseThreatMultiplier = 1f;
-
-        [SerializeField, Min(0f)]
-        private float noiseRiseSpeed = 8f;
-
-        [SerializeField, Min(0f)]
-        private float noiseFallSpeed = 12f;
-
-        [SerializeField, Min(0.1f)]
-        private float maximumThreat = 100f;
-
         public float TimeThreat { get; private set; }
         public float CurrentNoise { get; private set; }
         public float NoiseThreat { get; private set; }
-        public float TotalThreat => Mathf.Min(maximumThreat, TimeThreat + NoiseThreat);
+        public float TotalThreat => Mathf.Min(
+            MaximumThreat,
+            TimeThreat + NoiseThreat);
+        public float MaximumThreat => Mathf.Max(
+            0.1f,
+            GameBalanceConfig.Current.Threat.maximumThreat);
+        public float NormalizedThreat => Mathf.Clamp01(
+            TotalThreat / MaximumThreat);
 
         public event System.Action<float> ThreatChanged;
 
@@ -35,7 +25,10 @@ namespace Core.Noise
 
         private void Awake()
         {
-            TimeThreat = Mathf.Clamp(initialTimeThreat, 0f, maximumThreat);
+            TimeThreat = Mathf.Clamp(
+                GameBalanceConfig.Current.Threat.initialTimeThreat,
+                0f,
+                MaximumThreat);
             lastReportedThreat = TotalThreat;
             lastReportedNoise = CurrentNoise;
         }
@@ -43,14 +36,18 @@ namespace Core.Noise
         private void Update()
         {
             TimeThreat = Mathf.Min(
-                maximumThreat,
-                TimeThreat + timeThreatPerSecond * Time.deltaTime);
+                MaximumThreat,
+                TimeThreat +
+                GameBalanceConfig.Current.Threat.timeThreatPerSecond *
+                Time.deltaTime);
 
             CurrentNoise = NoiseSource.GetTotalThreatNoise();
-            float targetNoiseThreat = CurrentNoise * noiseThreatMultiplier;
+            ThreatBalance threat = GameBalanceConfig.Current.Threat;
+            float targetNoiseThreat =
+                CurrentNoise * threat.noiseThreatMultiplier;
             float responseSpeed = targetNoiseThreat > NoiseThreat
-                ? noiseRiseSpeed
-                : noiseFallSpeed;
+                ? threat.noiseRiseSpeed
+                : threat.noiseFallSpeed;
 
             NoiseThreat = Mathf.MoveTowards(
                 NoiseThreat,
@@ -66,10 +63,5 @@ namespace Core.Noise
             }
         }
 
-        private void OnValidate()
-        {
-            maximumThreat = Mathf.Max(0.1f, maximumThreat);
-            initialTimeThreat = Mathf.Clamp(initialTimeThreat, 0f, maximumThreat);
-        }
     }
 }

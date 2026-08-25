@@ -33,6 +33,10 @@ namespace MobileBase
         [SerializeField, Min(0f)]
         private float turnSpeed = 100f;
 
+        [Header("Automatic mining")]
+        [SerializeField, Min(0f)]
+        private float miningStartSpeedThreshold = 0.05f;
+
         public float ForwardSpeed { get; private set; }
         public float TurnRateDegrees { get; private set; }
 
@@ -56,12 +60,20 @@ namespace MobileBase
 
         private void Update()
         {
-            miningController.SetMining(gameInput.IsMining);
+            bool movementRequested =
+                gameInput.MovingDirection.sqrMagnitude > 0.0001f;
+            bool isStationary =
+                rb.linearVelocity.sqrMagnitude <=
+                miningStartSpeedThreshold * miningStartSpeedThreshold &&
+                Mathf.Abs(rb.angularVelocity) <= miningStartSpeedThreshold;
+
+            miningController.SetMining(!movementRequested && isStationary);
         }
 
         private void FixedUpdate()
         {
-            if (miningController.IsMining)
+            if (miningController.IsMining &&
+                gameInput.MovingDirection.sqrMagnitude <= 0.0001f)
             {
                 StopMovement();
                 return;

@@ -1,4 +1,5 @@
 using Arena.Cell;
+using Balance;
 using Core.Noise;
 using UnityEngine;
 
@@ -9,13 +10,6 @@ namespace Drones
     public sealed class MiningDrone : DroneAgent
     {
         [Header("Mining")]
-        [SerializeField, Min(1)]
-        private int cargoCapacity = 10;
-
-        [Tooltip("The base mines with power 10, so 5 is twice slower.")]
-        [SerializeField, Min(0f)]
-        private float miningPower = 5f;
-
         [SerializeField, Min(1f)]
         private float maximumOperatingDistance = 14f;
 
@@ -42,9 +36,6 @@ namespace Drones
         [SerializeField]
         private NoiseSource noiseSource;
 
-        [SerializeField, Min(0f)]
-        private float noisePerMiningPower = 0.15f;
-
         private ResourceCell target;
         private ResourceType? cargoType;
         private int? reservedVeinId;
@@ -53,10 +44,17 @@ namespace Drones
         private float timeUntilResourceSearch;
         private float orbitAngle;
         private MiningDroneState state;
+        private bool recalled;
 
         public int CargoAmount => cargoAmount;
-        public int CargoCapacity => cargoCapacity;
+        public int CargoCapacity => Mathf.Max(
+            1,
+            GameBalanceConfig.Current.Mining.droneCargoCapacity);
         public ResourceType? CargoType => cargoType;
+
+        private float MiningPower => Mathf.Max(
+            0f,
+            GameBalanceConfig.Current.Mining.DroneMiningPower);
 
         protected override void Awake()
         {
@@ -72,6 +70,37 @@ namespace Drones
             EnterOrbit(0f);
         }
 
+        public void SetRecalled(bool value)
+        {
+            if (recalled == value || IsDead)
+                return;
+
+            recalled = value;
+
+            if (!recalled)
+            {
+                if (state == MiningDroneState.Docked)
+                {
+                    SetStoredAtHome(false);
+                    EnterOrbit(0f);
+                    return;
+                }
+
+                if (state == MiningDroneState.Orbiting)
+                    timeUntilResourceSearch = 0f;
+
+                return;
+            }
+
+            ReleaseVeinReservation();
+
+            if (state != MiningDroneState.Docked &&
+                state != MiningDroneState.Returning)
+            {
+                BeginReturn(false);
+            }
+        }
+
         private void Update()
         {
             if (!IsDead && state == MiningDroneState.Mining)
@@ -83,12 +112,22 @@ namespace Drones
             if (IsDead || Context.HomePoint == null)
                 return;
 
+            if (state == MiningDroneState.Docked)
+            {
+                TryUnloadCargo();
+                return;
+            }
+
             UpdateHomeProtection();
 
-            if (ShouldReturnToMovingBase())
+            if (recalled &&
+                state != MiningDroneState.Returning &&
+                state != MiningDroneState.Docked)
+            {
                 BeginReturn(true);
+            }
 
-            if (ShouldChangeResourceOrder())
+            if (ShouldReturnToMovingBase())
                 BeginReturn(true);
 
             switch (state)
@@ -108,6 +147,7 @@ namespace Drones
                 case MiningDroneState.Orbiting:
                     TickHomeOrbit();
                     break;
+
             }
         }
 
@@ -134,7 +174,7 @@ namespace Drones
         private void TickMining(float deltaTime)
         {
             if (target == null || target.IsDepleted ||
-                cargoAmount >= cargoCapacity)
+                cargoAmount >= CargoCapacity)
             {
                 BeginReturn(false);
                 return;
@@ -147,13 +187,13 @@ namespace Drones
             }
 
             float density = Mathf.Max(1f, target.Type.GetDensity());
-            miningProgress += miningPower / density * deltaTime;
+            miningProgress += MiningPower / density * deltaTime;
             int completedUnits = Mathf.FloorToInt(miningProgress);
 
             if (completedUnits <= 0)
                 return;
 
-            int freeCargoSpace = cargoCapacity - cargoAmount;
+            int freeCargoSpace = CargoCapacity - cargoAmount;
             int requestedAmount = Mathf.Min(completedUnits, freeCargoSpace);
             int extractedAmount = target.ExtractUpTo(requestedAmount);
             miningProgress = Mathf.Max(0f, miningProgress - completedUnits);
@@ -164,7 +204,7 @@ namespace Drones
                 cargoAmount += extractedAmount;
             }
 
-            if (target.IsDepleted || cargoAmount >= cargoCapacity)
+            if (target.IsDepleted || cargoAmount >= CargoCapacity)
                 BeginReturn(false);
         }
 
@@ -174,7 +214,11 @@ namespace Drones
                 return;
 
             TryUnloadCargo();
-            EnterOrbit(resourceSearchInterval);
+
+            if (recalled)
+                EnterDocked();
+            else
+                EnterOrbit(resourceSearchInterval);
         }
 
         private void TickHomeOrbit()
@@ -194,7 +238,7 @@ namespace Drones
                 (Vector2)Context.HomePoint.position + orbitOffset,
                 0.1f);
 
-            if (cargoAmount > 0)
+            if (recalled || cargoAmount > 0)
                 return;
 
             timeUntilResourceSearch -= Time.fixedDeltaTime;
@@ -208,36 +252,47 @@ namespace Drones
             if (cargoAmount > 0)
                 return;
 
-            ResourceType selectedType =
+            ResourceType preferredType =
                 Context.HomeBay.SelectedMiningResource;
 
-            if (Context.HomeStorage.GetFreeSpace(selectedType) <= 0)
-            {
-                timeUntilResourceSearch = resourceSearchInterval;
+            if (TryStartMiningTrip(preferredType))
                 return;
-            }
 
-            if (TryResumeReservedVein(selectedType))
+            ResourceType fallbackType = preferredType == ResourceType.Metal
+                ? ResourceType.Echolith
+                : ResourceType.Metal;
+
+            if (TryStartMiningTrip(fallbackType))
                 return;
+
+            ReleaseVeinReservation();
+            EnterOrbit(resourceSearchInterval);
+        }
+
+        private bool TryStartMiningTrip(ResourceType resourceType)
+        {
+            if (Context.HomeStorage.GetFreeSpace(resourceType) <= 0)
+                return false;
+
+            if (TryResumeReservedVein(resourceType))
+                return true;
 
             ReleaseVeinReservation();
 
             bool found = Context.Arena.TryReserveClosestVein(
                 Context.HomePoint.position,
                 maximumOperatingDistance,
-                selectedType,
+                resourceType,
                 this,
                 out target);
 
             if (!found)
-            {
-                EnterOrbit(resourceSearchInterval);
-                return;
-            }
+                return false;
 
             reservedVeinId = target.VeinId;
             state = MiningDroneState.FlyingToResource;
             SetHomeProtection(false);
+            return true;
         }
 
         private bool TryResumeReservedVein(ResourceType selectedType)
@@ -246,6 +301,7 @@ namespace Drones
                 !Context.Arena.TryFindClosestResourceInVein(
                     reservedVeinId.Value,
                     Context.HomePoint.position,
+                    this,
                     out ResourceCell candidate) ||
                 candidate.Type != selectedType)
             {
@@ -278,14 +334,8 @@ namespace Drones
                 return;
             }
 
-            ResourceType selectedType =
-                Context.HomeBay.SelectedMiningResource;
-
-            if (TryResumeReservedVein(selectedType))
-                return;
-
             ReleaseVeinReservation();
-            EnterOrbit(resourceSearchInterval);
+            EnterOrbit(0f);
         }
 
         private void BeginReturn(bool releaseReservation)
@@ -309,6 +359,17 @@ namespace Drones
             SetWorkingVisual(false);
             SetMiningNoise(0f);
             miningProgress = 0f;
+        }
+
+        private void EnterDocked()
+        {
+            target = null;
+            state = MiningDroneState.Docked;
+            timeUntilResourceSearch = 0f;
+            SetWorkingVisual(false);
+            SetMiningNoise(0f);
+            miningProgress = 0f;
+            SetStoredAtHome(true);
         }
 
         private void TryUnloadCargo()
@@ -342,18 +403,6 @@ namespace Drones
                    maximumOperatingDistance;
         }
 
-        private bool ShouldChangeResourceOrder()
-        {
-            if (state == MiningDroneState.Returning ||
-                state == MiningDroneState.Orbiting ||
-                target == null)
-            {
-                return false;
-            }
-
-            return target.Type != Context.HomeBay.SelectedMiningResource;
-        }
-
         private void UpdateHomeProtection()
         {
             bool isNearHome = Vector2.Distance(
@@ -367,7 +416,9 @@ namespace Drones
         {
             float multiplier = target?.Type.GetNoiseMultiplier() ?? 1f;
             SetMiningNoise(
-                miningPower * noisePerMiningPower * multiplier);
+                MiningPower *
+                GameBalanceConfig.Current.Mining.noisePerMiningPower *
+                multiplier);
         }
 
         private void SetMiningNoise(float value)
@@ -404,7 +455,8 @@ namespace Drones
             FlyingToResource,
             Mining,
             Returning,
-            Orbiting
+            Orbiting,
+            Docked
         }
     }
 }

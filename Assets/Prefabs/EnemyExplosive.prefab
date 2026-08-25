@@ -240,9 +240,14 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 0ce782e0dd494015802a033632942ce7, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Enemies.EnemyController
-  speed: 5
+  speed: 3
+  archetype: 1
+  separationRadius: 0.75
+  separationStrength: 1.5
+  approachSpreadStrength: 0.65
+  approachSpreadFadeDistance: 3
   healthController: {fileID: 999141597666721428}
   attackBehaviour: {fileID: 8600002014}
   animationView: {fileID: 8600002013}
@@ -259,7 +264,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3fa472d4a06341f9ba154f81ff253b95, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Core.Health.HealthController
-  maxHealth: 2
+  maxHealth: 6
+  balanceRole: 3
   team: 1
 --- !u!114 &8600002010
 MonoBehaviour:
@@ -322,12 +328,12 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: e2a94100000000000000000000000004, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Enemies.EnemyAnimationView
   visualRoot: {fileID: 8600002001}
   animator: {fileID: 8743042288283608697}
-  movementState:
-  attackState:
+  movementState: 
+  attackState: 
   movementPlaybackSpeed: 0.5
   attackPlaybackSpeed: 1
 --- !u!114 &8600002014
@@ -340,10 +346,10 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: e2a94100000000000000000000000003, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Enemies.ContactExplodeAttack
   healthController: {fileID: 999141597666721428}
-  damage: 1
+  damage: 10
 --- !u!114 &8600002015
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -354,7 +360,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: d20a0000000000000000000000000006, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Core.Health.CombatTarget
   healthController: {fileID: 999141597666721428}
   targetPoint: {fileID: 0}

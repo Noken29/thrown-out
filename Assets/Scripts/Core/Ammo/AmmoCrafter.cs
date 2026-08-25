@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Arena.Cell;
+using Balance;
 using UnityEngine;
 
 namespace Core.Ammo
@@ -21,7 +22,7 @@ namespace Core.Ammo
         [SerializeField]
         private List<ResourceCost> costs = new()
         {
-            new ResourceCost(ResourceType.Metal, 3)
+            new ResourceCost(ResourceType.Metal, 1)
         };
 
         [SerializeField, Min(1)]
@@ -39,8 +40,22 @@ namespace Core.Ammo
 
         public bool IsCrafting => craftInProgress;
         public float CraftProgress01 => craftInProgress
-            ? Mathf.Clamp01(craftProgress / craftDuration)
+            ? Mathf.Clamp01(craftProgress / CraftDuration)
             : 0f;
+
+        private int OutputAmount => ammoType == AmmoType.CannonShell
+            ? Mathf.Max(1, GameBalanceConfig.Current.Economy.shellsPerCraft)
+            : Mathf.Max(1, outputAmount);
+
+        private float CraftDuration => ammoType == AmmoType.CannonShell
+            ? Mathf.Max(
+                0.05f,
+                GameBalanceConfig.Current.Economy.shellCraftDuration)
+            : Mathf.Max(0.05f, craftDuration);
+
+        private int TargetStock => ammoType == AmmoType.CannonShell
+            ? Mathf.Max(0, GameBalanceConfig.Current.Economy.shellTargetStock)
+            : Mathf.Max(0, targetStock);
 
         private void Awake()
         {
@@ -63,7 +78,7 @@ namespace Core.Ammo
 
             craftProgress += Time.deltaTime;
 
-            if (craftProgress >= craftDuration)
+            if (craftProgress >= CraftDuration)
                 CompleteCraft();
         }
 
@@ -84,12 +99,12 @@ namespace Core.Ammo
                 return false;
 
             int desiredStock = Mathf.Min(
-                targetStock,
+                TargetStock,
                 outputStorage.GetCapacity(ammoType));
             int currentStock = outputStorage.GetAmount(ammoType);
 
-            if (currentStock + outputAmount > desiredStock ||
-                outputStorage.GetFreeSpace(ammoType) < outputAmount)
+            if (currentStock + OutputAmount > desiredStock ||
+                outputStorage.GetFreeSpace(ammoType) < OutputAmount)
             {
                 return false;
             }
@@ -111,13 +126,13 @@ namespace Core.Ammo
                 return;
             }
 
-            int craftedAmount = outputStorage.AddUpTo(ammoType, outputAmount);
+            int craftedAmount = outputStorage.AddUpTo(ammoType, OutputAmount);
 
-            if (craftedAmount != outputAmount)
+            if (craftedAmount != OutputAmount)
             {
                 throw new InvalidOperationException(
                     $"{nameof(AmmoStorage)} accepted {craftedAmount} of " +
-                    $"{outputAmount} {ammoType} after capacity validation.");
+                    $"{OutputAmount} {ammoType} after capacity validation.");
             }
 
             ResetProgress();
@@ -126,6 +141,18 @@ namespace Core.Ammo
         private void BuildRecipeCostCache()
         {
             recipeCosts.Clear();
+
+            if (ammoType == AmmoType.CannonShell)
+            {
+                int metalCost = Mathf.Max(
+                    0,
+                    GameBalanceConfig.Current.Economy.shellMetalCost);
+
+                if (metalCost > 0)
+                    recipeCosts[ResourceType.Metal] = metalCost;
+
+                return;
+            }
 
             foreach (ResourceCost cost in costs)
             {

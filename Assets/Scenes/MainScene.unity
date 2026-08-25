@@ -344,18 +344,18 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 388bc1bd8cc46af43b467a0dfc74c338, type: 3}
   m_Name: 
   m_EditorClassIdentifier: '::'
-  radius: 51
-  metalResourceMinVeinCount: 12
-  metalResourceMaxVeinCount: 20
-  metalMinVeinRadius: 2
-  metalMaxVeinRadius: 4
-  metalMaxAmountPerCell: 100
-  echolithResourceMinVeinCount: 8
-  echolithResourceMaxVeinCount: 15
-  echolithMinTilesPerVein: 1
-  echolithMaxTilesPerVein: 3
-  echolithMinAmountPerCell: 5
-  echolithMaxAmountPerCell: 20
+  radius: 101
+  metalResourceMinVeinCount: 25
+  metalResourceMaxVeinCount: 50
+  metalMinVeinRadius: 3
+  metalMaxVeinRadius: 8
+  metalMaxAmountPerCell: 60
+  echolithResourceMinVeinCount: 15
+  echolithResourceMaxVeinCount: 40
+  echolithMinTilesPerVein: 3
+  echolithMaxTilesPerVein: 6
+  echolithMinAmountPerCell: 10
+  echolithMaxAmountPerCell: 30
   terrain: {fileID: 1902479582}
   resources: {fileID: 577906891}
   tileProvider: {fileID: 8600000900}
@@ -843,37 +843,6 @@ Transform:
   - {fileID: 8600001501}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1 &8600001500
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 8600001501}
-  m_Layer: 0
-  m_Name: Drones
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &8600001501
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 8600001500}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 965307907}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1026087627
 GameObject:
   m_ObjectHideFlags: 0
@@ -1080,7 +1049,7 @@ Transform:
   m_GameObject: {fileID: 1249494764}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0.105, z: 0}
+  m_LocalPosition: {x: 0, y: 0.12, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -1137,7 +1106,7 @@ SpriteRenderer:
   m_SortingLayer: 0
   m_SortingOrder: 110
   m_MaskInteraction: 0
-  m_Sprite: {fileID: -3546021644986324481, guid: 25534f7473672e448be3e252acadb539, type: 3}
+  m_Sprite: {fileID: 8878803637887595868, guid: 25534f7473672e448be3e252acadb539, type: 3}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_FlipX: 0
   m_FlipY: 0
@@ -1163,12 +1132,16 @@ MonoBehaviour:
   gameInput: {fileID: 1533184309}
   ammoStorage: {fileID: 8600001202}
   ammoType: 0
-  ammoPerProjectile: 1
   projectilePrefab: {fileID: 3929027320039855810, guid: 01da6a30e10f0ed43abb206aaf682e48, type: 3}
   projectileContainer: {fileID: 2036136670}
   projectileSpawnPoints:
   - {fileID: 1940149314}
-  - {fileID: 1217345952}
+  turretRenderer: {fileID: 1249494766}
+  fireAnimationFrames:
+  - {fileID: 8878803637887595868, guid: 25534f7473672e448be3e252acadb539, type: 3}
+  - {fileID: -1314569655, guid: 25534f7473672e448be3e252acadb539, type: 3}
+  - {fileID: -451800482, guid: 25534f7473672e448be3e252acadb539, type: 3}
+  - {fileID: -514519203, guid: 25534f7473672e448be3e252acadb539, type: 3}
 --- !u!1 &1263302215
 GameObject:
   m_ObjectHideFlags: 0
@@ -1329,22 +1302,14 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Enemies.EnemySpawner
   arena: {fileID: 309248330}
-  fallbackTarget: {fileID: 0}
+  fallbackTarget: {fileID: 1533184305}
   enemiesContainer: {fileID: 778410162}
   threatDirector: {fileID: 8600001300}
   enemyTypes:
   - prefab: {fileID: -3917331815700552912, guid: f63bff27ea0a4d139c2ed3457d8c6e01, type: 3}
-    cost: 1
-    weight: 10
-    minimumThreat: 0
+    archetype: 0
   - prefab: {fileID: -3917331815700552912, guid: ea7db5bf746842841b6e0e7555d1a491, type: 3}
-    cost: 3
-    weight: 5
-    minimumThreat: 0.5
-  baseSpawnInterval: 2
-  threatSpawnRateMultiplier: 0.015
-  initialSpawnDelay: 3
-  maxSpawnsPerFrame: 5
+    archetype: 0
 --- !u!1 &1281135917
 GameObject:
   m_ObjectHideFlags: 0
@@ -1659,6 +1624,7 @@ MonoBehaviour:
   acceleration: 3
   braking: 10
   turnSpeed: 60
+  miningStartSpeedThreshold: 0.1
 --- !u!50 &1533184307
 Rigidbody2D:
   serializedVersion: 5
@@ -1730,7 +1696,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 58ba4eb4f7fe4ca098d9738d8954735a, type: 3}
   m_Name: 
   m_EditorClassIdentifier: '::'
-  miningPower: 10
   outputStorage: {fileID: 1533184308}
   targetProvider: {fileID: 1533184311}
 --- !u!114 &1533184311
@@ -1783,6 +1748,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Core.Health.HealthController
   maxHealth: 100
+  balanceRole: 0
   team: 0
 --- !u!61 &1533184314
 BoxCollider2D:
@@ -2037,7 +2003,7 @@ Transform:
   m_GameObject: {fileID: 1940149313}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: -0.094, y: 0.5, z: 0}
+  m_LocalPosition: {x: -0, y: 0.533, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -2177,6 +2143,7 @@ GameObject:
   - component: {fileID: 2100001001}
   - component: {fileID: 2100001002}
   - component: {fileID: 2100001003}
+  - component: {fileID: 8600001600}
   m_Layer: 5
   m_Name: HUD
   m_TagString: Untagged
@@ -2288,7 +2255,7 @@ RectTransform:
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 0, y: 0}
   m_AnchoredPosition: {x: 24, y: 24}
-  m_SizeDelta: {x: 340, y: 112}
+  m_SizeDelta: {x: 400, y: 112}
   m_Pivot: {x: 0, y: 0}
 --- !u!222 &2100001012
 CanvasRenderer:
@@ -2342,6 +2309,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::UI.StorageView
   resourceStorage: {fileID: 1533184308}
   storageText: {fileID: 0}
+  gameSession: {fileID: 0}
 --- !u!1 &2100001020
 GameObject:
   m_ObjectHideFlags: 0
@@ -2378,7 +2346,7 @@ RectTransform:
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 0, y: 1}
   m_AnchoredPosition: {x: 24, y: -24}
-  m_SizeDelta: {x: 500, y: 300}
+  m_SizeDelta: {x: 600, y: 400}
   m_Pivot: {x: 0, y: 1}
 --- !u!222 &2100001022
 CanvasRenderer:
@@ -2434,6 +2402,7 @@ MonoBehaviour:
   ammoStorage: {fileID: 8600001202}
   threatDirector: {fileID: 8600001300}
   droneBay: {fileID: 8600001400}
+  enemySpawner: {fileID: 1280205812}
   statusText: {fileID: 0}
 --- !u!114 &8600000800
 MonoBehaviour:
@@ -2560,7 +2529,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Core.Noise.MiningNoiseEmitter
   miningController: {fileID: 1533184310}
   noiseSource: {fileID: 8600001200}
-  noisePerMiningPower: 0.15
 --- !u!114 &8600001202
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2575,8 +2543,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Core.Ammo.AmmoStorage
   slots:
   - type: 0
-    capacity: 20
-    initialAmount: 20
+    capacity: 50
+    initialAmount: 50
 --- !u!114 &8600001203
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2594,50 +2562,10 @@ MonoBehaviour:
   ammoType: 0
   costs:
   - type: 0
-    amount: 3
+    amount: 2
   outputAmount: 1
-  craftDuration: 0.5
-  targetStock: 20
---- !u!114 &8600001400
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1533184304}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: d20a0000000000000000000000000004, type: 3}
-  m_Name:
-  m_EditorClassIdentifier: Assembly-CSharp::Drones.DroneBay
-  arena: {fileID: 309248330}
-  homeStorage: {fileID: 1533184308}
-  launchPoint: {fileID: 1533184305}
-  droneContainer: {fileID: 8600001501}
-  maximumActiveDrones: 10
-  selectedMiningResource: 0
-  blueprints:
-  - type: 0
-    prefab: {fileID: 1007, guid: d20b0000000000000000000000000001, type: 3}
-    metalCost: 5
-    productionDuration: 5
-  - type: 1
-    prefab: {fileID: 1007, guid: d20b0000000000000000000000000002, type: 3}
-    metalCost: 3
-    productionDuration: 2
---- !u!114 &8600001401
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1533184304}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: d20a0000000000000000000000000005, type: 3}
-  m_Name:
-  m_EditorClassIdentifier: Assembly-CSharp::Drones.DroneHotkeyInput
-  droneBay: {fileID: 8600001400}
+  craftDuration: 0.25
+  targetStock: 40
 --- !u!114 &8600001300
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2650,12 +2578,87 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c51f7d9e24a34f5ba861d62a9b0c4103, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Core.Noise.ThreatDirector
-  initialTimeThreat: 0
-  timeThreatPerSecond: 0.01
-  noiseThreatMultiplier: 1
-  noiseRiseSpeed: 8
-  noiseFallSpeed: 12
-  maximumThreat: 100
+--- !u!114 &8600001400
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1533184304}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d20a0000000000000000000000000004, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Drones.DroneBay
+  arena: {fileID: 309248330}
+  homeStorage: {fileID: 1533184308}
+  launchPoint: {fileID: 1533184305}
+  droneContainer: {fileID: 8600001501}
+  selectedMiningResource: 0
+  blueprints:
+  - type: 0
+    prefab: {fileID: 1007, guid: d20b0000000000000000000000000001, type: 3}
+  - type: 1
+    prefab: {fileID: 1007, guid: d20b0000000000000000000000000002, type: 3}
+--- !u!114 &8600001401
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1533184304}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d20a0000000000000000000000000005, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Drones.DroneHotkeyInput
+  droneBay: {fileID: 8600001400}
+  repairController: {fileID: 0}
+--- !u!1 &8600001500
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 8600001501}
+  m_Layer: 0
+  m_Name: Drones
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &8600001501
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8600001500}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 965307907}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &8600001600
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2100001000}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 54d6a60f9bb64e1d8d388f7ed9f0d57c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::UI.GameSessionController
+  baseHealth: {fileID: 1533184313}
+  baseStorage: {fileID: 1533184308}
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0

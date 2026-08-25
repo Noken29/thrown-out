@@ -51,3 +51,7 @@ ExportedObj/
 .DS_Store
 Thumbs.db
 Desktop.ini
+
+# Local tooling and packaged builds
+.codex-temp/
+/Thrown Out.zip

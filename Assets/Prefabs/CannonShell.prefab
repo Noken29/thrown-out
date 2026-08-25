@@ -182,4 +182,4 @@ MonoBehaviour:
   m_EditorClassIdentifier: '::'
   speed: 12
   lifetime: 5
-  damage: 1
+  damage: 2
